@@ -109,6 +109,15 @@ test.describe('14 undo, for one-click removals', () => {
     expect(restore.body.dismissed_at).toBeNull()
   })
 
+  test('dismissing with the keyboard leaves the focus on a neighbouring card', async ({ page }) => {
+    await openFirmList(page)
+    const card = page.locator('.group', { hasText: REGS.adviserCase.title })
+    await card.getByRole('button', { name: 'Dismiss' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByText(REGS.adviserCase.title)).toHaveCount(0)
+    await expect.poll(() => page.evaluate(() => !!document.activeElement?.closest('article'))).toBe(true)
+  })
+
   test('dismissing from the development page goes back, and Undo reopens it', async ({ page }) => {
     await openFirmList(page)
     await page.getByText(REGS.adviserCase.title).click()

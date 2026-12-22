@@ -150,7 +150,7 @@ small row icons (a card's ×, a chat's trash) are the worst place for one
 (19). There the action happens at once and a message under the header
 offers **Undo** for 6s (`MOTION.undo`), paused while hovered or focused.
 - *Spec:* `showToast({ message, action, onExpire })`, one at a time; a new one makes the old one final. Server deletes that can't be reversed run in `onExpire`, so closing the page in time keeps the item.
-- *Applied:* dismissing a development (feeds and the development page, whose "Remove from your dashboard?" step is gone; Undo reopens it), deleting a chat.
+- *Applied:* dismissing a development (feeds and the development page, whose "Remove from your dashboard?" step is gone; Undo reopens it), deleting a chat. A card dismissed from the keyboard hands the focus to the next card, so the place in the list isn't lost.
 - *Check:* dismiss, press Undo: the item is back in place and the server restored it.
 
 **15. Magnetic button.** *Skipped:* flair; off for staff workflows (applicability rules).

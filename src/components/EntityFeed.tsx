@@ -83,7 +83,14 @@ function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedReg
         </div>
       )}
       <button
-        onClick={onDismiss}
+        onClick={e => {
+          // The × leaves with its card: keep the keyboard's place by moving
+          // focus to the next card (or the one before, if this was the last).
+          const article = e.currentTarget.closest('article')
+          const neighbour = (article?.nextElementSibling ?? article?.previousElementSibling)?.querySelector('button')
+          onDismiss()
+          if (neighbour) requestAnimationFrame(() => neighbour.focus())
+        }}
         aria-label="Dismiss"
         title="Not relevant: dismiss (restore in Profile → Dismissed)"
         className="btn-icon absolute top-3.5 right-3.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
