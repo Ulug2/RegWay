@@ -82,10 +82,11 @@ export function ToastHost() {
   }
 
   return (
-    // Always in the page, so screen readers announce what appears in it.
-    <div className="toast-region" role="status" aria-live="polite">
+    // The message itself is the status, as elsewhere in the app; an empty
+    // live region would be one more "status" on every page.
+    <div className="toast-region">
       {toast && (
-        <div key={toast.id} className="toast" onPointerEnter={pause} onPointerLeave={resume} onFocus={pause} onBlur={resume}>
+        <div key={toast.id} className="toast" role="status" aria-live="polite" onPointerEnter={pause} onPointerLeave={resume} onFocus={pause} onBlur={resume}>
           <span className="min-w-0 flex-1">{toast.message}</span>
           {toast.action && (
             <button
