@@ -4,10 +4,11 @@
 // can move there once the row has gone.
 
 // The first control of the neighbouring row, found before the row goes.
-export function neighbourOf(control: Element, rowSelector: string): HTMLElement | null {
+// `within` keeps the search inside one list when a page has several.
+export function neighbourOf(control: Element, rowSelector: string, within: ParentNode = document): HTMLElement | null {
   const row = control.closest(rowSelector)
   if (!row) return null
-  const rows = Array.from(document.querySelectorAll(rowSelector))
+  const rows = Array.from(within.querySelectorAll(rowSelector))
   const i = rows.indexOf(row)
   return (rows[i + 1] ?? rows[i - 1])?.querySelector<HTMLElement>('button:not(:disabled), a[href]') ?? null
 }

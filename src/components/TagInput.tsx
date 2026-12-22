@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from './icons'
 import { fuzzyFilter } from '../lib/fuzzy'
+import { neighbourOf } from './ux/focusNeighbour'
 
 const SEARCH_THRESHOLD = 12
 
@@ -83,6 +84,7 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
         {tags.map(tag => (
           <span
             key={tag}
+            data-chip
             className="flex items-center gap-1 pl-3 pr-1.5 py-1 text-[13px] font-medium"
             style={{
               background: 'rgb(var(--primary-rgb) / 0.10)',
@@ -94,7 +96,13 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
             {tag}
             <button
               type="button"
-              onClick={e => { e.stopPropagation(); onRemove(tag) }}
+              onClick={e => {
+                e.stopPropagation()
+                // Focus moves to the next chip's ×, or back to the field.
+                const next = neighbourOf(e.currentTarget, '[data-chip]', rootRef.current ?? undefined)
+                onRemove(tag)
+                requestAnimationFrame(() => (next?.isConnected ? next : fieldRef.current)?.focus())
+              }}
               aria-label={`Remove ${tag}`}
               className="hit-pad w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors"
             >

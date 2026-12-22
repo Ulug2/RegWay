@@ -200,4 +200,19 @@ test.describe('6 the option menu', () => {
     await page.getByRole('heading', { name: 'UX playbook' }).click()
     await expect(page.getByRole('listbox')).toHaveCount(0)
   })
+
+  test('removing a chip moves focus to the next chip, then back to the field', async ({ page }) => {
+    await page.goto('/ux-playbook')
+    const field = page.locator('[aria-haspopup=listbox]')
+    for (const state of ['Texas', 'Ohio']) {
+      await field.click()
+      await page.getByLabel('Search options').fill(state)
+      await page.getByRole('option', { name: state, exact: true }).click()
+    }
+    await page.getByRole('button', { name: 'Remove Texas', exact: true }).focus()
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('button', { name: 'Remove Ohio', exact: true })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(field).toBeFocused()
+  })
 })

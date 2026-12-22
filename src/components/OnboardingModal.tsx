@@ -19,9 +19,19 @@ const STEPS = [
 ]
 
 function AddedList({ items, onRemove, subtitle }: { items: Answers[]; onRemove: (i: number) => void; subtitle: (a: Answers) => string }) {
+  const listRef = useRef<HTMLDivElement>(null)
   if (items.length === 0) return null
+  // Rows are keyed by position, so after a removal the next item sits where
+  // the removed one was: focus that row's Remove (or the last one's).
+  const remove = (i: number) => {
+    onRemove(i)
+    requestAnimationFrame(() => {
+      const buttons = listRef.current?.querySelectorAll<HTMLButtonElement>('button')
+      if (buttons?.length) buttons[Math.min(i, buttons.length - 1)].focus()
+    })
+  }
   return (
-    <div className="space-y-2">
+    <div className="space-y-2" ref={listRef}>
       {items.map((item, i) => (
         <div
           key={i}
@@ -42,7 +52,8 @@ function AddedList({ items, onRemove, subtitle }: { items: Answers[]; onRemove: 
             </div>
           </div>
           <button
-            onClick={() => onRemove(i)}
+            onClick={() => remove(i)}
+            aria-label={`Remove ${String(item.name)}`}
             className="btn-tool"
             style={{ fontSize: 12, padding: '4px 12px' }}
           >
