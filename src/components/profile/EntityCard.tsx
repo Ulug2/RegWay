@@ -218,7 +218,9 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
               back down a long questionnaire to find it. Only Save rides
               along, so on a phone the bar stays one button high. */}
           <div className={`flex items-center gap-x-3 gap-y-3 flex-wrap mt-7 pt-5 ${dirty || busy ? 'action-bar -mx-5 sm:-mx-7 px-5 sm:px-7' : ''}`} style={{ borderTop: '1px solid rgb(var(--line-rgb) / 0.35)' }}>
-            <button className="btn-primary" onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save changes'}</button>
+            {/* Filled only while there is something to save, so a tab of
+                open cards doesn't show a row of blue buttons (pattern 22). */}
+            <button className={dirty || busy ? 'btn-primary' : 'btn-ghost'} onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save changes'}</button>
             {error && <span className="text-[13px]" role="alert" style={{ color: 'var(--warning)' }}>{error}</span>}
             {savedAt && !error && <SuccessMark>Saved. Matches and analyses update a few minutes after your last change.</SuccessMark>}
           </div>

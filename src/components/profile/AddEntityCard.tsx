@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import SuccessMark from '../ux/SuccessMark'
 import { focusQuestion } from '../ux/focusQuestion'
 import QuestionForm from '../questionnaire/QuestionForm'
-import { missingRequired, questionsFor, type Answers, type Scope } from '../../lib/questionnaire'
+import { isEmpty, missingRequired, questionsFor, type Answers, type Scope } from '../../lib/questionnaire'
 
 // "Add a fund / company" — only the signup essentials; the rest shows up as a
 // to-do on the new card afterwards.
@@ -45,7 +45,9 @@ export default function AddEntityCard({ scope, heading, cta, onAdd }: { scope: S
       <h3 className="text-base font-semibold mb-5" style={{ color: 'var(--text-900)' }}>{heading}</h3>
       <QuestionForm questions={questionsFor(scope, 'onboarding')} answers={answers} onChange={(id, v) => { setAnswers(a => ({ ...a, [id]: v })); setAdded(null) }} flagMissing={attempted} />
       <div className="flex items-center gap-4 flex-wrap mt-6">
-        <button className="btn-primary" onClick={add} disabled={busy}>{busy ? 'Adding…' : cta}</button>
+        {/* Filled once something has been entered (pattern 22): on a tab of
+            saved cards, the empty "Add" form isn't the screen's main action. */}
+        <button className={Object.values(answers).some(v => !isEmpty(v)) || busy ? 'btn-primary' : 'btn-ghost'} onClick={add} disabled={busy}>{busy ? 'Adding…' : cta}</button>
         {error && <span className="text-[13px]" role="alert" style={{ color: 'var(--warning)' }}>{error}</span>}
         {added !== null && !error && <SuccessMark key={added}>{added ? `Added ${added}.` : 'Added.'}</SuccessMark>}
       </div>

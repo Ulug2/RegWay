@@ -1226,6 +1226,9 @@ select.glass-input-rect {
   position: relative;
   overflow: hidden;
   isolation: isolate;
+  /* A long press is the point here: no callout or text selection on phones. */
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 .ux-hold::before {
   content: '';
