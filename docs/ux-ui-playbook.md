@@ -166,7 +166,7 @@ animates. Daily surfaces: instant or `--dur-instant`, no decoration.
 - *RegWay:* the dashboard levels, profile tabs, chips, filters, day stepper and navigation stay as they are. All new motion is on rare moments (saved, removed, a toggle, a slow AI call).
 
 **19. Fitts's law.** Targets at least 44 by 44px; destructive actions apart from safe ones.
-- *Applied:* every `.btn-icon` (30 to 36px drawn) has a 44px hit area. A chip's × (20px, inside dense rows of chips) gets `.hit-pad`, 32px: as much as fits without overlapping the next chip. Remove sits in its own row, away from Save, in profile cards; recently viewed rows are 44px.
+- *Applied:* every `.btn-icon` (30 to 36px drawn) has a 44px hit area. A chip's × (20px, inside dense rows of chips) gets `.hit-pad`, 32px: as much as fits without overlapping the next chip. Remove sits in its own row, away from Save, in profile cards; recently viewed rows are 44px; the chat's 32px Send button has `.hit-pad` (44px).
 
 **20. Hick's law.** About three primary choices visible, the rest grouped;
 destructive last and separate.
@@ -182,7 +182,7 @@ reachable at the bottom of the window.
 - *Check:* edit a field at the top of a long card on a 390px screen: Save is visible.
 
 **22. One primary button per screen.** Exactly one filled button; the rest ghost, tool or link.
-- *Applied:* Profile → Account had three filled buttons. Each card's button is now filled only while it has something to do (name or email changed, current password typed).
+- *Applied:* Profile → Account had three filled buttons. Each card's button is now filled only while it has something to do (name or email changed, current password typed). The same on Funds and Companies: a card's Save changes is filled only while the card has unsaved edits, and the Add form's button only once something is entered.
 
 **23. Total price upfront.** *Not applicable:* RegWay shows no prices.
 
@@ -201,7 +201,7 @@ Commission") still find things. Nothing found offers "Did you mean …?".
 message under it; re-check while it is being fixed; never scold an empty
 field on the way past; on submit, focus the first problem.
 - *Spec:* `useFieldCheck` + `lib/validate.ts`, `aria-invalid`, `aria-describedby`, `.field-error` (amber). Submit stays enabled (a disabled button can't say why); it is disabled only while a request runs (2).
-- *Applied:* sign-in/sign-up email (and an empty password is focused with a reason), Profile → Account email, questionnaire save without a name (focuses the name), onboarding Continue with answers missing (focuses the first and says "N answers still needed above" beside the button), Add Fund / Add Company (flags what is missing and focuses it). `ux/focusQuestion.ts` finds a question by its `data-question` id.
+- *Applied:* sign-in/sign-up email (and an empty password is focused with a reason), Profile → Account email, questionnaire save without a name (focuses the name), onboarding Continue with answers missing (focuses the first and says "N answers still needed above" beside the button), Add Fund / Add Company (flags what is missing and focuses it), sign-up and reset password (a password that breaks the rules focuses the password; a mismatch focuses the confirmation). `ux/focusQuestion.ts` finds a question by its `data-question` id.
 
 **28. Address autocomplete.** *Partly in place:* location questions offer the country list as you type (`datalist`). Full street-address lookup needs a provider; not needed for firm and fund records.
 

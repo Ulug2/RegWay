@@ -1,0 +1,75 @@
+# UX playbook: install and first pass (2026-12-21 to 22)
+
+Owner's request: "work on RegWay's UI/UX based on the UI/UX prompt file in
+the directory (docs/design/ui-ux-reference.md)", then "keep working till
+8 am". Branch: `feat/ux-playbook` (not pushed, not merged).
+
+The reference file is a general prompt with 30 patterns. What it asked for,
+and where it went:
+
+| Asked for | Where |
+|---|---|
+| A playbook: every pattern, with this project's status | `docs/ux-ui-playbook.md` |
+| A short always-apply block in the agent instructions | `CLAUDE.md`, between the `UX-PLAYBOOK` markers |
+| A skill that applies it | `.claude/skills/ux-ui/SKILL.md` |
+| Primitives and one set of motion tokens | `src/components/ux/`, `src/lib/motion.ts`, the `--dur-*` and `--ease-spring` variables in `src/index.css` |
+| A page that shows them working | `/ux-playbook`, only under `pnpm dev` (absent from the production build) |
+| The patterns applied to real screens | Below |
+
+## Decisions
+
+- **DESIGN.md wins on looks.** The reference suggests blur, glow and
+  springy motion in places; RegWay stays flat, one blue, amber for
+  problems, motion dial 3. Its menus had a backdrop blur; that went.
+- **Frequency of use first (pattern 18).** Controls used every day (feed
+  filters, tabs, the chat composer) get no decorative motion. Motion is
+  kept for rare moments: a save confirmed, a hold filling, a theme switch.
+- **No new dependency.** Fuzzy search, toasts, the hold button and the
+  check-mark are plain React and CSS (`src/lib/fuzzy.ts` instead of a fuzzy
+  search library).
+- **Undo instead of a confirm step** where the action can be put back
+  (dismissing a development, deleting a chat). The chat is deleted only
+  when the Undo toast expires or is closed. **Hold to confirm** where it
+  cannot (removing a fund or company).
+- **Optimistic with rollback** for dismiss, notes and holdings: the screen
+  changes at once and goes back, with a message, if the save fails.
+- **One filled button per view (pattern 22).** On Profile, Save and Add are
+  filled only while there is something to save or add.
+- **Validation on blur, not on every key**, with a message that says how to
+  fix it; submit puts the cursor on the first problem (sign-in, sign-up,
+  reset password, account email, onboarding, Add fund or company).
+- **Recently viewed** lives in the per-user cache (`lib/cache.ts`), so it
+  is wiped on sign-out like the rest.
+
+Each of the 30 patterns, applied or skipped with the reason, is in
+`docs/ux-ui-playbook.md`.
+
+## Bugs found on the way
+
+- Profile: the firm name loading late overwrote what the user had already
+  typed. The loaded name now replaces the field only if it hasn't been
+  edited.
+- Restoring a dismissed development swallowed a failure silently; it now
+  says so.
+- `.hit-pad` sat outside Tailwind's layers, so its `position: relative`
+  would have beaten an `absolute` utility. It is in the components layer.
+
+## How it was checked
+
+- `pnpm typecheck`, `pnpm test` (851 unit tests) and a production build
+  after each commit; the full browser suite at two points (202 passed; the
+  one failure, `duplicates.spec.ts` "opening a link does not open the
+  card", fails on `main` too).
+- New tests: `tests/unit/fuzzy.test.ts`, `recent.test.ts`,
+  `validate.test.ts`; `tests/e2e/uxPlaybook.spec.ts` (13 tests, one or more
+  per pattern applied). Existing tests that read a dismiss before it was
+  sent now wait for it; the chat delete test closes the Undo toast first.
+- Screens shot in both themes and at 390px: the showcase, the dashboard's
+  recently viewed, the feed's "Did you mean", Account, the phone save bar,
+  the toast, Add fund with answers missing.
+
+## Left for the owner
+
+- The development page has six actions in one row (Hick's law, pattern
+  20). Which belong in an overflow menu is a product call.
+- Whether to push the branch and open a pull request.
