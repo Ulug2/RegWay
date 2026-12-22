@@ -153,6 +153,7 @@ const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers
 export class MockBackend {
   tables = seed()
   calls: Call[] = []
+  private inserted = 0
   password = 'correct-password'
   // Set to make Supabase refuse a new password, as its Auth settings would:
   // e.g. ['pwned'] for one found in a breach.
@@ -206,7 +207,8 @@ export class MockBackend {
       for (const row of Array.isArray(body) ? body : [body]) {
         const existing = keys.length ? this.tables[table].find(r => keys.every(k => r[k] === row[k])) : undefined
         if (existing) Object.assign(existing, row)
-        else this.tables[table].push({ ...row })
+        // A new row gets an id, as the database's default would give it.
+        else this.tables[table].push({ id: `${table}-${++this.inserted}`, ...row })
       }
       return { status: 201, json: null }
     }
