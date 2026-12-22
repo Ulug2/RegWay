@@ -3,6 +3,7 @@ import { answerPossibleMatch, fetchPossibleMatches, type PossibleMatch } from '.
 import { detailPath } from '../../lib/router'
 import CategoryBadge from '../CategoryBadge'
 import RouteLink from '../RouteLink'
+import SuccessMark from '../ux/SuccessMark'
 
 const fmt = (iso: string | null) =>
   iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
@@ -54,7 +55,7 @@ export default function PossibleMatches({ firmId }: { firmId: string }) {
       <p className="text-sm" style={{ color: 'var(--text-400)' }}>
         These developments apply only if one thing RegWay doesn't know about you is true. Your answer is saved to your profile and used for every development after it.
       </p>
-      {done && <div className="notice" role="status">{done}</div>}
+      {done && <div className="notice"><SuccessMark key={done}>{done}</SuccessMark></div>}
       {loadFailed && <div className="notice is-warn" role="alert">Couldn't load the questions. Reload the page to try again.</div>}
       {!loadFailed && items.length === 0 && <div className="empty-state">No open questions. When a development turns on something RegWay doesn't know about you, it's asked here.</div>}
       {items.map(m => (

@@ -5,7 +5,6 @@ import { readCache, writeCache } from '../lib/cache'
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from '../lib/theme'
 import Chip from './Chip'
 import PageHeader from './PageHeader'
-import { CheckCircle } from './icons'
 import PasswordInput from './PasswordInput'
 import { useCaptcha } from '../lib/useCaptcha'
 import { passwordErrorMessage } from '../lib/password'
@@ -17,6 +16,10 @@ import HiddenByReview from './profile/HiddenByReview'
 import PossibleMatches from './profile/PossibleMatches'
 import FoundOnWeb from './profile/FoundOnWeb'
 import EmailAlerts from './profile/EmailAlerts'
+import SuccessMark from './ux/SuccessMark'
+import { useFieldCheck } from './ux/useFieldCheck'
+import { emailProblem } from '../lib/validate'
+import { flushToast } from './ux/Toast'
 
 export type ProfileTab = 'account' | 'firm' | 'funds' | 'portfolio' | 'research' | 'questions' | 'dismissed' | 'hidden'
 
@@ -73,6 +76,12 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
   const [nameLoading, setNameLoading] = useState(false)
   const [nameError, setNameError] = useState<string | null>(null)
   const [nameSaved, setNameSaved] = useState(false)
+  // The name as last saved, so Save is the screen's filled button only
+  // while there is a change to save (pattern 22).
+  const [savedName, setSavedName] = useState(() => getCachedFirm()?.lead_gp_name ?? '')
+  // What the Name field showed before the firm loaded: a different value by
+  // then is the user's typing, which the loaded name must not replace.
+  const shownName = useRef(name)
 
   const [email, setEmail] = useState(() => readCache<string>('account:email') ?? '')
   // What the Email field showed before the account loaded: a different value
@@ -83,6 +92,7 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
   const [emailLoading, setEmailLoading] = useState(false)
   const [emailError, setEmailError] = useState<string | null>(null)
   const [emailCheckInbox, setEmailCheckInbox] = useState(false)
+  const emailCheck = useFieldCheck(emailProblem)
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [passwordLoading, setPasswordLoading] = useState(false)
@@ -96,7 +106,9 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
       if (!id) return
       setFirmId(id)
       const firm = await fetchFirm(id)
-      setName(firm.lead_gp_name ?? '')
+      const loaded = firm.lead_gp_name ?? ''
+      setName(typed => (typed === shownName.current ? loaded : typed))
+      setSavedName(loaded)
     })
 
     supabase.auth.getUser().then(({ data }) => {
@@ -114,6 +126,7 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
     setNameSaved(false)
     try {
       await updateFirm(firmId, { lead_gp_name: name })
+      setSavedName(name)
       setNameSaved(true)
     } catch (err) {
       setNameError(err instanceof Error ? err.message : 'Failed to save name')
@@ -123,6 +136,10 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
   }
 
   const saveEmail = async () => {
+    if (!emailCheck.check(email)) {
+      document.getElementById('account-email')?.focus()
+      return
+    }
     setEmailLoading(true)
     setEmailError(null)
     setEmailCheckInbox(false)
@@ -243,12 +260,12 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
                   placeholder="e.g. James Whitmore"
                 />
               </div>
-              <button className="btn-primary" onClick={saveName} disabled={nameLoading}>
+              <button className={name.trim() !== savedName.trim() ? 'btn-primary' : 'btn-ghost'} onClick={saveName} disabled={nameLoading}>
                 {nameLoading ? 'Saving…' : 'Save'}
               </button>
             </div>
             {nameError && <div className="text-[13px] mt-3" role="alert" style={{ color: 'var(--warning)' }}>{nameError}</div>}
-            {nameSaved && <div className="text-[13px] mt-3 flex items-center gap-1.5 font-medium" aria-live="polite" style={{ color: 'var(--primary)' }}><CheckCircle size={15} weight="fill" aria-hidden="true" />Saved.</div>}
+            {nameSaved && <div className="mt-3"><SuccessMark>Saved.</SuccessMark></div>}
           </div>
 
           {/* Email */}
@@ -269,15 +286,22 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
                     spellCheck={false}
                     className="glass-input-rect"
                     value={email}
-                    onChange={e => setEmail(e.target.value)}
+                    onChange={e => {
+                      setEmail(e.target.value)
+                      emailCheck.change(e.target.value)
+                    }}
+                    onBlur={e => emailCheck.blur(e.target.value)}
+                    aria-invalid={!!emailCheck.error}
+                    aria-describedby={emailCheck.error ? 'account-email-error' : undefined}
                     placeholder="you@firm.com"
                   />
                 </div>
-                <button className="btn-primary" onClick={saveEmail} disabled={emailLoading}>
+                <button className={email.trim() !== accountEmail ? 'btn-primary' : 'btn-ghost'} onClick={saveEmail} disabled={emailLoading}>
                   {emailLoading ? 'Saving…' : 'Save'}
                 </button>
               </div>
             )}
+            {emailCheck.error && !emailCheckInbox && <p id="account-email-error" className="field-error">{emailCheck.error}</p>}
             {emailError && <div className="text-[13px] mt-3" role="alert" style={{ color: 'var(--warning)' }}>{emailError}</div>}
           </div>
 
@@ -296,7 +320,7 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
             </div>
             <div className="flex items-center gap-4 flex-wrap">
               {/* Until the account has loaded there is no address to check the password against. */}
-              <button className="btn-primary" onClick={updatePassword} disabled={passwordLoading || !accountEmail}>
+              <button className={currentPassword ? 'btn-primary' : 'btn-ghost'} onClick={updatePassword} disabled={passwordLoading || !accountEmail}>
                 {passwordLoading ? 'Please wait…' : 'Update Password'}
               </button>
               <button type="button" className="link text-[13px]" onClick={forgotPassword} disabled={passwordLoading || !accountEmail}>
@@ -315,7 +339,14 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
 
           {/* Sign out */}
           <div className="flex pt-2">
-            <button className="btn-ghost" onClick={() => supabase.auth.signOut()}>
+            <button
+              className="btn-ghost"
+              onClick={async () => {
+                // A delete still waiting on its Undo goes now, while signed in.
+                await flushToast()
+                supabase.auth.signOut()
+              }}
+            >
               Sign Out
             </button>
           </div>

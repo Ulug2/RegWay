@@ -255,7 +255,44 @@ test.describe('saved conversations', () => {
 
     await expect(page.getByText('Form PF deadlines')).toHaveCount(0)
     await expect(page.getByText('Medicare rule for GetixHealth')).toBeVisible()
+    // Deleted for good once its Undo goes unused; closing the message ends it now.
+    expect(backend.called('DELETE', 'rest/v1/regway_ai_conversations')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Close message' }).click()
+    await expect.poll(() => backend.called('DELETE', 'rest/v1/regway_ai_conversations').length).toBe(1)
     expect(backend.called('DELETE', 'rest/v1/regway_ai_conversations')[0].query.get('id')).toBe('eq.conv-old')
+  })
+
+  test('Undo after deleting a conversation brings it back and deletes nothing', async ({ page, backend }) => {
+    saved(backend)
+    await openCopilot(page)
+    await page.getByRole('button', { name: 'Show chats' }).click()
+    const row = page.locator('.group', { hasText: 'Form PF deadlines' })
+    await row.hover()
+    await row.getByRole('button', { name: 'Delete conversation' }).click()
+    await expect(page.getByText('Form PF deadlines')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByText('Form PF deadlines')).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(backend.called('DELETE', 'rest/v1/regway_ai_conversations')).toHaveLength(0)
+  })
+
+  test('signing out before the Undo has gone still deletes the conversation', async ({ page, backend }) => {
+    saved(backend)
+    await openCopilot(page)
+    await page.getByRole('button', { name: 'Show chats' }).click()
+    const row = page.locator('.group', { hasText: 'Form PF deadlines' })
+    await row.hover()
+    await row.getByRole('button', { name: 'Delete conversation' }).click()
+    await page.getByRole('button', { name: 'Close RegWay AI' }).click()
+    await page.getByRole('button', { name: 'Profile', exact: true }).click()
+    await page.getByRole('button', { name: 'Sign Out' }).click()
+    // Sent before the session ends, not after (when it would be refused).
+    await expect.poll(() => backend.called('POST', 'auth/v1/logout').length).toBe(1)
+    const order = backend.calls.map(c => `${c.method} ${c.path}`)
+    const deleted = order.indexOf('DELETE rest/v1/regway_ai_conversations')
+    expect(deleted).toBeGreaterThanOrEqual(0)
+    expect(deleted).toBeLessThan(order.indexOf('POST auth/v1/logout'))
+    await expect(page.getByText('Chat deleted.')).toHaveCount(0)
   })
 
   test('says so when there are none', async ({ page }) => {

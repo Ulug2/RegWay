@@ -123,6 +123,12 @@ All in `src/index.css`. Use these before writing new styles.
   Regular weight; bold for 16px and under in controls; fill for send/stop.
   Decorative icons carry `aria-hidden`.
 
+- **UX primitives** (`src/components/ux/`): `SuccessMark` for a save,
+  `ProgressButton` for slow work, `IconSwap`, `HoldToConfirm` for removing
+  what can't be restored, `useFieldCheck` for fields checked on blur. Rules
+  in `docs/ux-ui-playbook.md`; all of them on one page at `/ux-playbook`
+  (`pnpm dev` only).
+
 Every list has four states: loading (skeleton in the list's shape), empty
 (`.empty-state`, saying what would fill it), error (inline, with what to do
 next), and filled.
@@ -131,7 +137,12 @@ next), and filled.
 
 - Hover: colour and a 2px lift on cards. Press: `scale(0.98)`.
 - 150 to 250ms, `--ease-out`. Transitions name their properties
-  (`transition-ui`), never `all`.
+  (`transition-ui`), never `all`. Timings come from the motion tokens at
+  the top of `src/index.css` (`--dur-*`, `--ease-spring`).
+- How often a control is used decides how much it moves: tabs, chips,
+  filters and navigation don't animate beyond colour. The rarer moments
+  move a little: a saved check, a slow action's busy button, the theme
+  toggle, the hold on Remove. What each does, and why: `docs/ux-ui-playbook.md`.
 - The landing page fades sections up once as they scroll in. Nothing loops
   except the "researching" dot and the chat's typing dots.
 - `prefers-reduced-motion` turns all of it off.

@@ -95,6 +95,8 @@ test.describe('firm page', () => {
     await card.getByRole('button', { name: 'Dismiss' }).click()
 
     await expect(titles(page)).toHaveText([REGS.formPf.title, REGS.tariff.title])
+    // The card leaves at once (optimistic); the request follows.
+    await expect.poll(() => backend.called('PATCH', 'rest/v1/regulation_relevance').length).toBe(1)
     const [patch] = backend.called('PATCH', 'rest/v1/regulation_relevance')
     expect(patch.query.get('regulation_id')).toBe(`in.(${REGS.adviserCase.id})`)
     expect(patch.query.get('firm_id')).toBe(`eq.${FIRM_ID}`)

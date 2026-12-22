@@ -5,6 +5,7 @@ import type { Fund, FundHolding, PortfolioCompany } from '../../lib/types'
 import EntityCard from './EntityCard'
 import AddEntityCard from './AddEntityCard'
 import { HoldingsSummary } from './FundHoldings'
+import { forgetRecent } from '../../lib/recent'
 
 export default function FundsProfile({ firmId, focusId }: { firmId: string; focusId?: string | null }) {
   const [funds, setFunds] = useState<Fund[] | null>(() => getCachedFunds() ?? null)
@@ -34,7 +35,7 @@ export default function FundsProfile({ firmId, focusId }: { firmId: string; focu
           row={f as unknown as Record<string, unknown>}
           defaultOpen={focusId ? f.id === focusId : f.id === firstIncomplete?.id && funds.length === 1}
           onSave={async (a, meta) => { await saveFundAnswers(f.id, a, meta); await reload() }}
-          onRemove={async () => { await removeFund(f.id); await reload() }}
+          onRemove={async () => { await removeFund(f.id); forgetRecent('fund', f.id); await reload() }}
           extra={<HoldingsSummary companyNames={heldCompanyNames(f.id)} />}
         />
       ))}

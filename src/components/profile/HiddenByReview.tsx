@@ -3,6 +3,7 @@ import { fetchHiddenByReview, restoreHiddenMatch, type HiddenMatch } from '../..
 import { detailPath } from '../../lib/router'
 import CategoryBadge from '../CategoryBadge'
 import RouteLink from '../RouteLink'
+import { showToast } from '../ux/Toast'
 
 const fmt = (iso: string | null) =>
   iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
@@ -31,6 +32,7 @@ export default function HiddenByReview({ firmId }: { firmId: string }) {
     try {
       await restoreHiddenMatch(id)
       setItems(list => list && list.filter(m => m.id !== id))
+      showToast({ message: 'Restored. It is back on your dashboard.' })
     } catch {
       setFailed(id)
     } finally {

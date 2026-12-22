@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react'
 import { useCachedState } from '../lib/useCachedState'
 import { deleteConversation, fetchConversations, type ConversationSummary } from '../lib/data'
 import { MagnifyingGlass, Plus, Trash, X } from './icons'
+import { fuzzyFilter } from '../lib/fuzzy'
+import { showToast } from './ux/Toast'
+import { focusNeighbour } from './ux/focusNeighbour'
 
 // The chat's left sidebar: "New chat" and the signed-in user's saved RegWay
 // AI conversations, most recent first. Choosing one resumes it. Reloads
@@ -28,6 +31,12 @@ function groupOf(iso: string): (typeof GROUPS)[number] {
   return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days <= 7 ? 'Previous 7 days' : 'Older'
 }
 
+// Chats deleted but still within their Undo seconds: not yet deleted on
+// the server, so a list loaded meanwhile (a new message, the sidebar
+// reopened) would bring them back. Module-level so a remount keeps it.
+const deleting = new Set<string>()
+const notDeleting = (list: ConversationSummary[]) => list.filter(c => !deleting.has(c.id))
+
 export default function ConversationHistory({
   activeId,
   refreshKey,
@@ -46,26 +55,46 @@ export default function ConversationHistory({
   const [conversations, setConversations] = useCachedState<ConversationSummary[] | null>('conversations', null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const needle = search.trim().toLowerCase()
-  const shown = conversations?.filter(c => !needle || c.title.toLowerCase().includes(needle) || c.context?.name.toLowerCase().includes(needle))
+  // Forgiving of typos and short names (lib/fuzzy.ts).
+  const shown = conversations && fuzzyFilter(conversations, search, c => [c.title, c.context?.name])
 
   useEffect(() => {
     let current = true
     fetchConversations()
-      .then(list => current && setConversations(list))
+      .then(list => current && setConversations(notDeleting(list)))
       .catch(err => current && setError(err instanceof Error ? err.message : 'Could not load conversations'))
     return () => {
       current = false
     }
   }, [refreshKey])
 
-  const remove = async (id: string) => {
-    try {
-      await deleteConversation(id)
-      setConversations(list => list?.filter(c => c.id !== id) ?? null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete')
+  // Deleting can't be undone on the server, and the trash icon is small:
+  // the chat leaves the list at once, and is deleted for good only when
+  // its Undo has gone unused (pattern 14, undo form). Closing the page
+  // within those seconds keeps the chat, the safe way to fail.
+  const remove = (id: string) => {
+    const before = conversations
+    const putBack = () => {
+      deleting.delete(id)
+      setConversations(now => {
+        const item = before?.find(c => c.id === id)
+        if (!item || !now || now.some(c => c.id === id)) return now
+        return [...now, item].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      })
     }
+    deleting.add(id)
+    setConversations(list => list?.filter(c => c.id !== id) ?? null)
+    showToast({
+      message: 'Chat deleted.',
+      action: { label: 'Undo', run: putBack },
+      onExpire: () =>
+        deleteConversation(id)
+          .then(() => deleting.delete(id))
+          .catch(err => {
+            putBack()
+            setError(err instanceof Error ? err.message : 'Could not delete')
+          }),
+    })
   }
 
   return (
@@ -115,7 +144,7 @@ export default function ConversationHistory({
               <div className="space-y-0.5">
         {inGroup.map(c => (
 
-          <div key={c.id} className="group relative">
+          <div key={c.id} className="group relative" data-chat-row>
             <button
               onClick={() => onResume(c)}
               disabled={disabled}
@@ -130,7 +159,10 @@ export default function ConversationHistory({
               </div>
             </button>
             <button
-              onClick={() => remove(c.id)}
+              onClick={e => {
+                focusNeighbour(e.currentTarget, '[data-chat-row]')
+                remove(c.id)
+              }}
               aria-label="Delete conversation"
               title="Delete conversation"
               className="btn-icon absolute top-2 right-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"

@@ -6,6 +6,7 @@ import type { MatchedRegulation } from '../lib/types'
 import { publisherName } from '../lib/duplicates'
 import { CaretLeft, CaretRight, X } from './icons'
 import { isNewSince } from '../lib/lastVisit'
+import { suggest } from '../lib/fuzzy'
 import {
   CATEGORIES,
   DATE_WINDOWS,
@@ -14,10 +15,12 @@ import {
   categoryCounts,
   isFiltered,
   locationOptions,
+  searchableText,
   type DateWindow,
   type FeedFilter,
 } from '../lib/feedFilter'
 import { dayLabel, firstDay, fullDate, itemsOnDay, localDay, previousDayWithFindings, resolveDay, shiftDay, type DaySelection } from '../lib/feedDays'
+import { focusNeighbour } from './ux/focusNeighbour'
 
 // One entity's page of matched developments (firm, fund, or portfolio
 // company — spec §5 asks for the same layout on all three): the day being
@@ -31,7 +34,7 @@ function formatDate(iso: string | null) {
 
 function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedRegulation; status?: string; isNew: boolean; onOpen: () => void; onDismiss: () => void }) {
   return (
-    <article className="relative group">
+    <article className="relative group" data-feed-item>
       <button onClick={onOpen} className="glass-card-light glass-lift w-full text-left p-5 sm:p-6 block">
         <div className="flex items-center flex-wrap gap-1.5 mb-3 pr-9">
           <CategoryBadge category={item.category} />
@@ -81,7 +84,11 @@ function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedReg
         </div>
       )}
       <button
-        onClick={onDismiss}
+        onClick={e => {
+          // The × leaves with its card: keep the keyboard's place.
+          focusNeighbour(e.currentTarget, '[data-feed-item]')
+          onDismiss()
+        }}
         aria-label="Dismiss"
         title="Not relevant: dismiss (restore in Profile → Dismissed)"
         className="btn-icon absolute top-3.5 right-3.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
@@ -95,6 +102,33 @@ function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedReg
 
 function Message({ children }: { children: React.ReactNode }) {
   return <div className="empty-state">{children}</div>
+}
+
+// Nothing left after filtering: never a dead end (pattern 25). A search
+// with a likely typo offers the spelling that would find something.
+function NoMatches({ items, filter, onFilterChange }: { items: MatchedRegulation[]; filter: FeedFilter; onFilterChange: (f: FeedFilter) => void }) {
+  const others = { ...filter, query: '' }
+  const better = filter.query.trim() ? suggest(filter.query, applyFeedFilter(items, others).map(searchableText)) : null
+  return (
+    <Message>
+      {better ? (
+        <>
+          Nothing matches “{filter.query.trim()}”. Did you mean{' '}
+          <button className="link" onClick={() => onFilterChange({ ...filter, query: better })}>
+            {better}
+          </button>
+          ?{' '}
+        </>
+      ) : (
+        <>Nothing here matches these filters. </>
+      )}
+      {isFiltered(filter) && (
+        <button className="link" onClick={() => onFilterChange(DEFAULT_FILTER)}>
+          Clear filters
+        </button>
+      )}
+    </Message>
+  )
 }
 
 // The list's shape while it loads, so the page doesn't jump when it arrives.
@@ -256,14 +290,7 @@ export default function EntityFeed({ items, loadingMessage, emptyMessage, status
         <>
           <FilterBar items={dayItems} filter={filter} onChange={onFilterChange} />
           {shown.length === 0 ? (
-            <Message>
-              Nothing here matches these filters.{' '}
-              {isFiltered(filter) && (
-                <button className="link" onClick={() => onFilterChange(DEFAULT_FILTER)}>
-                  Clear filters
-                </button>
-              )}
-            </Message>
+            <NoMatches items={dayItems} filter={filter} onFilterChange={onFilterChange} />
           ) : (
             <div className="space-y-4">
               {shown.map(item => (

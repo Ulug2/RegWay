@@ -9,6 +9,7 @@ import type { LearnedFact } from '../lib/research'
 import LearnedFacts from './LearnedFacts'
 import { renderMarkdownBlocks } from '../lib/markdown'
 import type { Firm, Fund, PortfolioCompany, AiContext } from '../lib/types'
+import IconSwap from './ux/IconSwap'
 import { ArrowDown, ArrowUpRight, Check, CheckCircle, Copy, PaperPlaneRight, Paperclip, SidebarSimple, Stop, TreeStructure, WarningCircle, X } from './icons'
 
 interface RegWayAICopilotProps {
@@ -278,17 +279,9 @@ function CopyButton({ text }: { text: string }) {
       style={{ color: 'var(--text-400)' }}
       title="Copy message"
     >
-      {copied ? (
-        <>
-          <Check size={12} weight="bold" aria-hidden="true" style={{ color: 'var(--primary)' }} />
-          <span style={{ color: 'var(--primary)' }}>Copied</span>
-        </>
-      ) : (
-        <>
-          <Copy size={13} aria-hidden="true" />
-          Copy
-        </>
-      )}
+      {/* The icon crossfades in place (pattern 3); the word says it too. */}
+      <IconSwap showOn={copied} on={<Check size={12} weight="bold" style={{ color: 'var(--primary)' }} />} off={<Copy size={13} />} className="w-[13px]" />
+      <span role="status" style={copied ? { color: 'var(--primary)' } : undefined}>{copied ? 'Copied' : 'Copy'}</span>
     </button>
   )
 }
@@ -994,7 +987,7 @@ export default function RegWayAICopilot({ onClose, context, hidden = false, onBu
                   </button>
                   <button
                     onClick={() => (isTyping ? stopGenerating() : sendMessage(input))}
-                    className="absolute right-2 bottom-[9px] w-8 h-8 flex items-center justify-center text-white transition-ui active:scale-95"
+                    className="hit-pad absolute right-2 bottom-[9px] w-8 h-8 flex items-center justify-center text-white transition-ui active:scale-95"
                     style={{ background: isTyping ? '#52525B' : 'var(--brand)', borderRadius: 9999 }}
                     title={isTyping ? 'Stop generating' : 'Send'}
                     aria-label={isTyping ? 'Stop generating' : 'Send'}

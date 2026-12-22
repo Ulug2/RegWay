@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { fetchMatchAlerts, setMatchAlerts } from '../../lib/data'
 import Chip from '../Chip'
-import { CheckCircle } from '../icons'
+import SuccessMark from '../ux/SuccessMark'
 
 // Profile → Account: whether RegWay emails this person when something new
 // matches their firm, a fund or a portfolio company (send-match-alerts).
@@ -57,9 +57,8 @@ export default function EmailAlerts() {
       )}
       {error && <div className="text-[13px] mt-3" role="alert" style={{ color: 'var(--warning)' }}>{error}</div>}
       {saved && (
-        <div className="text-[13px] mt-3 flex items-center gap-1.5 font-medium" aria-live="polite" style={{ color: 'var(--primary)' }}>
-          <CheckCircle size={15} weight="fill" aria-hidden="true" />
-          {on ? 'Saved. You’ll get an email when something new applies.' : 'Saved. No alert emails.'}
+        <div className="mt-3">
+          <SuccessMark key={String(on)}>{on ? 'Saved. You’ll get an email when something new applies.' : 'Saved. No alert emails.'}</SuccessMark>
         </div>
       )}
     </div>

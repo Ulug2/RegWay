@@ -117,6 +117,23 @@
   --r-field: 10px;
   --r-dialog: 24px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Motion tokens (docs/ux-ui-playbook.md). Every new animation takes its
+     timing from here; src/lib/motion.ts holds the same values for code.
+     How often a control is used decides how much it moves (pattern 18): the
+     tabs, chips, filters and navigation used all day stay at --dur-instant
+     or don't animate; the rarer moments (saved, removed, a toggle) may use
+     the slower ones. */
+  --dur-instant: 100ms;
+  --dur-fast: 150ms;
+  --dur-base: 200ms;
+  --dur-slow: 280ms;
+  /* How long a destructive action is held before it fires (pattern 14). */
+  --dur-hold: 1000ms;
+  --dur-drain: 220ms;
+  /* A damped spring (about 4% overshoot) as a CSS easing, for things that
+     land: a toggle's knob, a success check. No animation library needed. */
+  --ease-spring: linear(0, 0.042 4.2%, 0.143 8.3%, 0.274 12.5%, 0.415 16.7%, 0.55 20.8%, 0.671 25%, 0.774 29.2%, 0.857 33.3%, 0.921 37.5%, 0.968 41.7%, 1.001 45.8%, 1.022 50%, 1.033 54.2%, 1.038 58.3%, 1.038 62.5%, 1.035 66.7%, 1.031 70.8%, 1.025 75%, 1.02 79.2%, 1.015 83.3%, 1.011 87.5%, 1.007 91.7%, 1.004 95.8%, 1);
 }
 
 html {
@@ -169,7 +186,8 @@ button:disabled {
 }
 input:focus-visible,
 textarea:focus-visible,
-select:focus-visible {
+select:focus-visible,
+.field-trigger:focus-visible {
   outline: none;
 }
 
@@ -465,6 +483,17 @@ select:focus-visible {
   .btn-icon:disabled {
     opacity: 0.3;
   }
+  /* Fitts (pattern 19): the button may look 30 to 36px, but what a finger
+     or pointer can hit is at least 44px. */
+  .btn-icon {
+    position: relative;
+  }
+  .btn-icon::after {
+    content: '';
+    position: absolute;
+    inset: min(0px, calc((100% - 44px) / 2));
+    border-radius: 9999px;
+  }
 
   /* The light/dark switch in the page header. */
   .theme-toggle {
@@ -493,6 +522,24 @@ select:focus-visible {
   }
   .theme-toggle[aria-checked='true'] .theme-toggle-knob {
     transform: translateX(24px);
+  }
+  /* Pattern 10: once it has been used, the knob stretches toward where it
+     is going and lands round. Not on page load: only after a press. */
+  @keyframes knob-on {
+    0% { transform: translateX(0) scaleX(1); }
+    45% { transform: translateX(13px) scaleX(1.35); }
+    100% { transform: translateX(24px) scaleX(1); }
+  }
+  @keyframes knob-off {
+    0% { transform: translateX(24px) scaleX(1); }
+    45% { transform: translateX(11px) scaleX(1.35); }
+    100% { transform: translateX(0) scaleX(1); }
+  }
+  .theme-toggle[data-moved][aria-checked='true'] .theme-toggle-knob {
+    animation: knob-on var(--dur-slow) var(--ease-out);
+  }
+  .theme-toggle[data-moved][aria-checked='false'] .theme-toggle-knob {
+    animation: knob-off var(--dur-slow) var(--ease-out);
   }
 
   /* Inline text actions ("Edit profile", "Clear filters", "Try again"). */
@@ -593,7 +640,9 @@ select:focus-visible {
     }
   }
 
-  /* A field that holds chips as well as its input (tags, pickers). */
+  /* A field that holds chips as well as its input (tags, pickers). Its
+     .field-trigger (the picker's button) draws no ring of its own: the
+     box's focus-within ring is the field's. */
   .field-box {
     min-height: 44px;
     background: rgb(var(--surface-rgb) / 0.7);
@@ -1079,6 +1128,222 @@ select.glass-input-rect {
   transform: none;
 }
 
+/* ── UX primitives (src/components/ux/, docs/ux-ui-playbook.md) ─────────
+   Numbers in brackets are the playbook's pattern numbers. */
+
+/* [1] Success: a check that draws itself inside a soft ring that pulses
+   once, then settles. Never just the word "Saved". */
+@keyframes ux-check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes ux-check-pulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgb(var(--primary-rgb) / 0.35); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); box-shadow: 0 0 0 6px rgb(var(--primary-rgb) / 0); }
+}
+.ux-check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 9999px;
+  background: var(--brand);
+  color: white;
+  animation: ux-check-pulse 520ms var(--ease-out) both;
+}
+.ux-check path {
+  stroke-dasharray: 24;
+  animation: ux-check-draw var(--dur-slow) var(--ease-out) 80ms both;
+}
+
+/* [2] A button that becomes its own progress bar while its work runs,
+   then shows a check and the next thing to do. The work's length is not
+   known, so the bar sweeps rather than counting. On failure it shakes. */
+.ux-progress {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.ux-progress::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(var(--primary-rgb) / 0.16);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+.btn-primary.ux-progress::before {
+  background: rgb(255 255 255 / 0.22);
+}
+@keyframes ux-progress-sweep {
+  0% { transform: scaleX(0); transform-origin: left; }
+  50% { transform: scaleX(1); transform-origin: left; }
+  50.1% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
+.ux-progress[data-state='busy']::before {
+  animation: ux-progress-sweep 1.4s ease-in-out infinite;
+}
+.ux-progress[data-state='busy']:disabled {
+  /* Busy is not "unavailable": keep it at full strength. */
+  opacity: 1;
+  cursor: progress;
+}
+@keyframes ux-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(4px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+.ux-shake {
+  animation: ux-shake 360ms var(--ease-out);
+}
+
+/* [3] Two icons in one slot: the outgoing one shrinks and blurs out as
+   the incoming one sharpens in. Same box, so nothing around it moves. */
+.ux-swap {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ux-swap > * {
+  grid-area: 1 / 1;
+  transition: opacity var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out), filter var(--dur-base) var(--ease-out);
+}
+.ux-swap > [data-shown='false'] {
+  opacity: 0;
+  transform: scale(0.6);
+  filter: blur(3px);
+}
+
+/* [14] Hold to confirm: pressing fills the button from the left over
+   --dur-hold; letting go early drains it back faster and nothing happens. */
+.ux-hold {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  /* A long press is the point here: no callout or text selection on phones. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.ux-hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(245 158 11 / 0.24);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur-drain) var(--ease-out);
+  pointer-events: none;
+}
+.ux-hold.is-holding::before {
+  transform: scaleX(1);
+  transition: transform var(--dur-hold) linear;
+}
+.ux-hold.is-holding {
+  border-color: rgb(245 158 11 / 0.55);
+  color: var(--warning);
+}
+
+/* [19] A control too small to draw at 44px inside dense content (a
+   chip's ×): its hit area reaches 6px past its edges (32px for a 20px
+   button), as far as it can without overlapping the next chip. */
+/* In the components layer so a utility such as `absolute` still wins. */
+@layer components {
+  .hit-pad {
+    position: relative;
+  }
+  .hit-pad::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+    border-radius: 9999px;
+  }
+}
+
+/* [21] The save row of a long form stays reachable at the bottom of the
+   window while its form is on screen. Only sticky while there is something
+   to save. */
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  background: rgb(var(--surface-rgb));
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.action-bar.is-floating {
+  box-shadow: 0 -1px 0 rgb(var(--line-rgb) / 0.35), 0 -8px 16px -12px rgb(0 0 0 / 0.18);
+}
+
+/* [27] A field checked when it is left: amber with a reason when wrong, a
+   small blue check when right. Blue and amber are the only colours. */
+.glass-input-rect[aria-invalid='true'],
+.glass-input-rect[aria-invalid='true']:hover {
+  border-color: rgb(245 158 11 / 0.75);
+}
+.glass-input-rect[aria-invalid='true']:focus {
+  box-shadow: 0 0 0 3px rgb(245 158 11 / 0.18);
+}
+.field-error {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--warning);
+}
+
+/* [6] A menu grows out of the field that opened it. Quick, because menus
+   are opened all day (pattern 18). */
+@keyframes ux-menu-in {
+  from { opacity: 0; transform: scale(0.96) translateY(-4px); }
+}
+.ux-menu {
+  transform-origin: top center;
+  animation: ux-menu-in var(--dur-fast) var(--ease-out);
+}
+
+/* A message with an Undo, under the page header (Toast.tsx). It floats,
+   so it may have the float shadow; the surface stays solid. */
+.toast-region {
+  position: fixed;
+  top: calc(76px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-tile);
+  background: rgb(var(--surface-rgb));
+  border: 1px solid rgb(var(--line-rgb) / 0.45);
+  box-shadow: var(--shadow-float);
+  color: var(--text-900);
+  font-size: 14px;
+  line-height: 20px;
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+
 /* ── Reduced motion ────────────────────────────────────────────────────
    Nothing slides, lifts or pulses; state changes are simply there. */
 @media (prefers-reduced-motion: reduce) {
@@ -1101,5 +1366,15 @@ select.glass-input-rect {
   }
   .glass-lift:hover {
     transform: none;
+  }
+  /* The hold's fill is a progress indicator, not decoration: it still
+     fills over the hold, so the person can see how long is left. */
+  .ux-hold.is-holding::before {
+    transition-duration: var(--dur-hold) !important;
+  }
+  .ux-progress[data-state='busy']::before {
+    animation: none !important;
+    transform: scaleX(1);
+    opacity: 0.6;
   }
 }

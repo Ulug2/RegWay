@@ -27,6 +27,10 @@ export default function ResetPasswordScreen({ onDone }: ResetPasswordScreenProps
     const problem = passwordProblem(password, confirmPassword)
     if (problem) {
       setError(problem)
+      // Pattern 27: put the cursor where the fix goes. A weak password is
+      // fixed in the first field; a mismatch in the second.
+      const unmet = passwordProblem(password) !== null
+      document.getElementById(unmet ? 'new-password' : 'confirm-password')?.focus()
       return
     }
     setLoading(true)
