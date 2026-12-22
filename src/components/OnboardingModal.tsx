@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { focusQuestion } from './ux/focusQuestion'
 import { supabase } from '../lib/supabase'
 import { callFunction } from '../lib/functions'
 import { Wordmark } from './PageHeader'
@@ -75,11 +76,12 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const next = () => {
     if (step === 1 && !step1Ready) {
       setAttempted(true)
-      const first = !yourName.trim()
-        ? document.getElementById('onboarding-name')
-        : dialogRef.current?.querySelector<HTMLElement>(`[data-question="${firmMissing[0].id}"] :is(input, select, textarea, button, [tabindex])`)
-      first?.focus()
-      first?.scrollIntoView({ block: 'center' })
+      if (yourName.trim()) focusQuestion(dialogRef.current, firmMissing[0].id)
+      else {
+        const name = document.getElementById('onboarding-name')
+        name?.focus()
+        name?.scrollIntoView({ block: 'center' })
+      }
       return
     }
     setStep(s => s + 1)

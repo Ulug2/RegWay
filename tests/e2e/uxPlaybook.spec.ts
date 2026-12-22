@@ -145,3 +145,15 @@ test.describe('4 notes save at once', () => {
     await expect.poll(() => backend.called('POST', 'rest/v1/regulation_notes').length).toBe(1)
   })
 })
+
+test.describe('27 adding a fund says what is missing', () => {
+  test('Add Fund with answers missing flags them and focuses the first', async ({ page }) => {
+    await signIn(page)
+    await page.goto('/profile/funds')
+    const card = page.locator('.glass-card', { has: page.getByRole('heading', { name: 'Add a fund' }) })
+    await card.getByRole('button', { name: 'Add Fund' }).click()
+    await expect(card.getByRole('alert')).toHaveText(/^Still needed: Fund name/)
+    await expect(card.getByLabel('Fund name')).toBeFocused()
+    await expect(card.getByText('Needed').first()).toBeVisible()
+  })
+})

@@ -29,16 +29,23 @@ export function HeldByFundsField({
 }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // The choice being saved, shown at once (pattern 4); if saving fails the
+  // chip goes back and the reason shows below.
+  const [pending, setPending] = useState<{ id: string; held: boolean } | null>(null)
+  const isHeld = (id: string) => (pending?.id === id ? pending.held : !!heldFundIds?.has(id))
 
   const toggle = async (fundId: string) => {
+    const held = !heldFundIds?.has(fundId)
     setBusyId(fundId)
+    setPending({ id: fundId, held })
     setError(null)
     try {
-      await onToggle(fundId, !heldFundIds?.has(fundId))
+      await onToggle(fundId, held)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save')
     } finally {
       setBusyId(null)
+      setPending(null)
     }
   }
 
@@ -53,13 +60,13 @@ export function HeldByFundsField({
       ) : (
         <div className="flex flex-wrap gap-2">
           {funds.map(f => (
-            <Chip key={f.id} selected={!!heldFundIds?.has(f.id)} onClick={() => heldFundIds && busyId === null && toggle(f.id)}>
+            <Chip key={f.id} selected={isHeld(f.id)} onClick={() => heldFundIds && busyId === null && toggle(f.id)}>
               {f.name}
             </Chip>
           ))}
         </div>
       )}
-      <p className="text-xs mt-1.5" style={{ color: 'var(--text-300)' }}>
+      <p className="text-xs mt-1.5" role={error ? 'alert' : undefined} style={{ color: error ? 'var(--warning)' : 'var(--text-300)' }}>
         {error ?? 'Saved as you select. A fund is shown developments that reach the companies it holds; leave it unset if unsure.'}
       </p>
     </div>

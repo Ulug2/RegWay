@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import SuccessMark, { CheckMark } from '../ux/SuccessMark'
 import { MOTION } from '../../lib/motion'
+import { focusQuestion } from '../ux/focusQuestion'
 import QuestionForm from '../questionnaire/QuestionForm'
 import { CaretDown } from '../icons'
 import RemoveButton from './RemoveButton'
@@ -171,7 +172,7 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
     // (pattern 27): not a message at the bottom of a long form.
     if (isEmpty(answers.name)) {
       setError('A name is required')
-      cardRef.current?.querySelector<HTMLElement>('[data-question="name"] input, [data-question="name"] textarea')?.focus()
+      focusQuestion(cardRef.current, 'name')
       return
     }
     setBusy(true)

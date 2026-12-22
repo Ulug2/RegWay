@@ -81,7 +81,7 @@ check that draws itself inside a ring that pulses once (scale 1, 1.06, 1),
 beside words saying what happened. Never the word alone.
 - *Use:* instant actions. *Not:* slow actions (use 2).
 - *Spec:* `SuccessMark` / `.ux-check`: draw over `--dur-slow`, pulse 520ms, `role="status"`.
-- *Applied:* Account name save, email alerts, firm/fund/company "Saved" (EntityCard).
+- *Applied:* Account name save, email alerts, firm/fund/company "Saved" (EntityCard), a fund or company added, an answer to a Question. Restoring from Dismissed or Hidden says so in a message.
 - *Check:* save; the check draws once and settles; a screen reader hears the sentence.
 
 **2. Button to progress.** A slow action's button becomes its own
@@ -101,7 +101,7 @@ little scale and blur in the same slot (`--dur-base`). Nothing beside it moves.
 
 **4. Doherty threshold.** The interface answers within 400ms: optimistic
 updates with rollback, pressed states, skeletons beyond that.
-- *Applied:* dismissing a development (dashboard and entity pages) removes it at once and puts it back if the server refuses; a note on a development is listed the moment it is saved (and put back in the field if saving fails); flagging was already optimistic. Skeletons already match list layouts; screens render from the cache first (`lib/cache.ts`).
+- *Applied:* dismissing a development (dashboard and entity pages) removes it at once and puts it back if the server refuses; a note on a development is listed the moment it is saved (and put back in the field if saving fails); a fund chip on a company's card switches at once; flagging was already optimistic. Skeletons already match list layouts; screens render from the cache first (`lib/cache.ts`).
 - *Check:* dismiss with the network throttled: the card leaves at once.
 
 ### B. Continuity
@@ -200,7 +200,7 @@ Commission") still find things. Nothing found offers "Did you mean …?".
 message under it; re-check while it is being fixed; never scold an empty
 field on the way past; on submit, focus the first problem.
 - *Spec:* `useFieldCheck` + `lib/validate.ts`, `aria-invalid`, `aria-describedby`, `.field-error` (amber). Submit stays enabled (a disabled button can't say why); it is disabled only while a request runs (2).
-- *Applied:* sign-in/sign-up email (and an empty password is focused with a reason), Profile → Account email, questionnaire save without a name (focuses the name), onboarding Continue with answers missing (focuses the first and says "N answers still needed above" beside the button).
+- *Applied:* sign-in/sign-up email (and an empty password is focused with a reason), Profile → Account email, questionnaire save without a name (focuses the name), onboarding Continue with answers missing (focuses the first and says "N answers still needed above" beside the button), Add Fund / Add Company (flags what is missing and focuses it). `ux/focusQuestion.ts` finds a question by its `data-question` id.
 
 **28. Address autocomplete.** *Partly in place:* location questions offer the country list as you type (`datalist`). Full street-address lookup needs a provider; not needed for firm and fund records.
 

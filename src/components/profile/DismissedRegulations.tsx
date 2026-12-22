@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { fetchDismissed, restoreRegulation } from '../../lib/data'
 import type { Regulation } from '../../lib/types'
 import CategoryBadge from '../CategoryBadge'
+import { showToast } from '../ux/Toast'
 
 const fmt = (iso: string | null) =>
   iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''
@@ -17,6 +18,9 @@ export default function DismissedRegulations({ firmId }: { firmId: string }) {
     try {
       await restoreRegulation(firmId, id)
       setItems(list => list && list.filter(r => r.id !== id))
+      showToast({ message: 'Restored. It is back on your dashboard.' })
+    } catch {
+      showToast({ message: 'Could not restore it. Try again.' })
     } finally {
       setBusy(null)
     }
