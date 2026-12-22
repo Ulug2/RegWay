@@ -2,7 +2,7 @@
 
 Owner's request: "work on RegWay's UI/UX based on the UI/UX prompt file in
 the directory (docs/design/ui-ux-reference.md)", then "keep working till
-8 am". Branch: `feat/ux-playbook` (not pushed, not merged).
+8 am". Branch: `feat/ux-playbook`.
 
 The reference file is a general prompt with 30 patterns. What it asked for,
 and where it went:
@@ -63,6 +63,24 @@ Each of the 30 patterns, applied or skipped with the reason, is in
   top of the page; it now moves to the neighbouring one
   (`ux/focusNeighbour.ts`).
 
+## Found in review before the pull request
+
+- Search dropped every letter outside a–z, so a Cyrillic or CJK query
+  matched everything. `normalize` keeps letters of any script now.
+- In a searchable option picker, Enter took the first fuzzy match in
+  alphabetical order ("Zambia" added Gambia). Exact and prefix matches
+  come first now (`closeness` in `lib/fuzzy.ts`).
+- A failed dismiss put back the whole list as it was, undoing other
+  dismissals made meanwhile, and the toast still said "Dismissed". Only
+  that item comes back now (`lib/putBack.ts`), and the toast says it failed.
+- A note that saved was reported as not saved when only the reload after
+  it failed, inviting a duplicate. The reload failing is quiet now.
+- A chat within its Undo seconds came back when the list reloaded. Chats
+  waiting to be deleted are kept out of loaded lists.
+- Removing a fund or company left it in Recently viewed.
+- Hold to remove had no path for screen readers, whose browse mode sends a
+  bare click: a bare click arms it now and a second confirms.
+
 ## How it was checked
 
 - `pnpm typecheck`, `pnpm test` (853 unit tests) and a production build
@@ -89,4 +107,3 @@ Each of the 30 patterns, applied or skipped with the reason, is in
 
 - The development page has six actions in one row (Hick's law, pattern
   20). Which belong in an overflow menu is a product call.
-- Whether to push the branch and open a pull request.

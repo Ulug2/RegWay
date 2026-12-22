@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { X } from './icons'
-import { fuzzyFilter } from '../lib/fuzzy'
+import { closeness, fuzzyFilter } from '../lib/fuzzy'
 import { neighbourOf } from './ux/focusNeighbour'
 
 const SEARCH_THRESHOLD = 12
@@ -19,7 +19,11 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
   // dropdown, so they get a type-to-filter box; short ones stay a plain list.
   const searchable = options.length > SEARCH_THRESHOLD
   // Forgiving of typos and short names ("delawre", "UK"): lib/fuzzy.ts.
+  // Closest first, so Enter on "Zambia" adds Zambia, not "Gambia" one typo off.
   const available = fuzzyFilter(remaining, query, o => [o])
+    .map((o, i) => ({ o, i, rank: closeness(query, o) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map(x => x.o)
 
   const rootRef = useRef<HTMLDivElement>(null)
   const fieldRef = useRef<HTMLButtonElement>(null)

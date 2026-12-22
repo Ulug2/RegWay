@@ -5,6 +5,7 @@ import { prewarmCompanies } from '../../lib/scans'
 import EntityCard from './EntityCard'
 import AddEntityCard from './AddEntityCard'
 import { HeldByFundsField } from './FundHoldings'
+import { forgetRecent } from '../../lib/recent'
 
 export default function CompaniesProfile({ firmId, focusId }: { firmId: string; focusId?: string | null }) {
   const [companies, setCompanies] = useState<PortfolioCompany[] | null>(() => getCachedCompanies() ?? null)
@@ -32,7 +33,7 @@ export default function CompaniesProfile({ firmId, focusId }: { firmId: string; 
           row={co as unknown as Record<string, unknown>}
           defaultOpen={co.id === focusId || (!focusId && companies.length === 1)}
           onSave={async (a, meta) => { await saveCompanyAnswers(firmId, co, a, meta); await reload(); prewarmCompanies(firmId) }}
-          onRemove={async () => { await removePortfolioCompany(co.id); await reload() }}
+          onRemove={async () => { await removePortfolioCompany(co.id); forgetRecent('company', co.id); await reload() }}
           logoUrl={co.logo_url}
           onUploadLogo={async file => { await uploadCompanyLogo(co.id, file); await reload() }}
           extra={

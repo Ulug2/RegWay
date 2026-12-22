@@ -31,6 +31,12 @@ function groupOf(iso: string): (typeof GROUPS)[number] {
   return days <= 0 ? 'Today' : days === 1 ? 'Yesterday' : days <= 7 ? 'Previous 7 days' : 'Older'
 }
 
+// Chats deleted but still within their Undo seconds: not yet deleted on
+// the server, so a list loaded meanwhile (a new message, the sidebar
+// reopened) would bring them back. Module-level so a remount keeps it.
+const deleting = new Set<string>()
+const notDeleting = (list: ConversationSummary[]) => list.filter(c => !deleting.has(c.id))
+
 export default function ConversationHistory({
   activeId,
   refreshKey,
@@ -55,7 +61,7 @@ export default function ConversationHistory({
   useEffect(() => {
     let current = true
     fetchConversations()
-      .then(list => current && setConversations(list))
+      .then(list => current && setConversations(notDeleting(list)))
       .catch(err => current && setError(err instanceof Error ? err.message : 'Could not load conversations'))
     return () => {
       current = false
@@ -68,21 +74,26 @@ export default function ConversationHistory({
   // within those seconds keeps the chat, the safe way to fail.
   const remove = (id: string) => {
     const before = conversations
-    const putBack = () =>
+    const putBack = () => {
+      deleting.delete(id)
       setConversations(now => {
         const item = before?.find(c => c.id === id)
         if (!item || !now || now.some(c => c.id === id)) return now
         return [...now, item].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
       })
+    }
+    deleting.add(id)
     setConversations(list => list?.filter(c => c.id !== id) ?? null)
     showToast({
       message: 'Chat deleted.',
       action: { label: 'Undo', run: putBack },
       onExpire: () =>
-        deleteConversation(id).catch(err => {
-          putBack()
-          setError(err instanceof Error ? err.message : 'Could not delete')
-        }),
+        deleteConversation(id)
+          .then(() => deleting.delete(id))
+          .catch(err => {
+            putBack()
+            setError(err instanceof Error ? err.message : 'Could not delete')
+          }),
     })
   }
 

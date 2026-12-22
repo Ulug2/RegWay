@@ -21,6 +21,7 @@ import QuestionsCard from './QuestionsCard'
 import ResearchCard from './ResearchCard'
 import RecentlyViewed from './RecentlyViewed'
 import { forgetRecent } from '../lib/recent'
+import { withPutBack } from '../lib/putBack'
 import { offerUndoDismiss } from './ux/undoDismiss'
 import { useProfileCompletion } from '../lib/useProfileCompletion'
 
@@ -173,19 +174,12 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       patchCache('regs:fund', drop)
       patchCache('regs:company', drop)
     })
-    dismissed.catch(() => setPeRegs(before))
+    // Failed or undone, only this item comes back, where it was, among
+    // whatever is listed by then (other dismissals made meanwhile stay).
+    const putBack = () => setPeRegs(now => withPutBack(before, now, regulationId) ?? null)
+    dismissed.catch(putBack)
     // A one-click × on a card: Undo rather than "Are you sure?" (pattern 14).
-    // Undo puts it back where it was, among whatever is listed by then.
-    offerUndoDismiss(firmId, regulationId, dismissed, () =>
-      setPeRegs(now => {
-        const item = before?.find(r => r.id === regulationId)
-        if (!item || !now) return now ?? before
-        if (now.some(r => r.id === regulationId)) return now
-        // Back in its old place; anything that arrived meanwhile stays on top.
-        const order = new Map(before!.map((r, i) => [r.id, i]))
-        return [...now, item].sort((x, y) => (order.get(x.id) ?? -1) - (order.get(y.id) ?? -1))
-      }),
-    )
+    offerUndoDismiss(firmId, regulationId, dismissed, putBack)
   }
 
   // Shared by the firm, fund and company lists (same layout on all three).

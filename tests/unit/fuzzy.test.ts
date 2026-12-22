@@ -1,9 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { distance, fuzzyFilter, matches, normalize, prepare, suggest } from '../../src/lib/fuzzy'
+import { closeness, distance, fuzzyFilter, matches, normalize, prepare, suggest } from '../../src/lib/fuzzy'
 
 describe('normalize', () => {
   it('drops case, accents and punctuation', () => {
     expect(normalize('  Société Générale — Form-PF! ')).toBe('societe generale form pf')
+  })
+
+  it('keeps letters of other scripts, so searching them still filters', () => {
+    expect(normalize('Санкции, 制裁!')).toBe('санкции 制裁')
+    const items = [{ t: 'Новые санкции' }, { t: 'Form PF' }]
+    expect(fuzzyFilter(items, 'санкции', i => [i.t])).toEqual([{ t: 'Новые санкции' }])
+  })
+})
+
+describe('closeness', () => {
+  it('ranks the same text, then a prefix, then a contained word, then a typo', () => {
+    expect(closeness('zambia', 'Zambia')).toBe(0)
+    expect(closeness('zam', 'Zambia')).toBe(1)
+    expect(closeness('bia', 'Zambia')).toBe(2)
+    expect(closeness('zambia', 'Gambia')).toBe(3)
   })
 })
 

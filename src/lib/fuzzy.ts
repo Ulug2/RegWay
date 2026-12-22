@@ -11,13 +11,14 @@
 //     Exchange Commission", and the other way round).
 // suggest() offers a "did you mean" when nothing matches.
 
-// Lower case, no accents, punctuation as spaces, single spaces.
+// Lower case, no accents, punctuation as spaces, single spaces. Letters
+// of any script are kept: "санкции" and "制裁" are searched, not dropped.
 export function normalize(text: string): string {
   return text
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim()
 }
 
@@ -116,6 +117,17 @@ export function matches(query: string, item: Searchable): boolean {
   const group = GROUP.get(q)
   if (group && group.some(name => ` ${item.text} `.includes(` ${name} `))) return true
   return q.split(' ').every(word => wordMatches(word, item.text, item.words))
+}
+
+// How close an item's text is to the query, for ordering a filtered list
+// where the first item is picked with Enter: 0 the same, 1 starts with it,
+// 2 contains it, 3 only a typo or short-name match.
+export function closeness(query: string, text: string): number {
+  const q = normalize(query)
+  const t = normalize(text)
+  if (t === q) return 0
+  if (t.startsWith(q)) return 1
+  return t.includes(q) ? 2 : 3
 }
 
 export function fuzzyFilter<T>(items: T[], query: string, text: (item: T) => (string | null | undefined)[]): T[] {

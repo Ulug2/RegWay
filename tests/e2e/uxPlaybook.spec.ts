@@ -75,6 +75,17 @@ test.describe('14 hold to confirm', () => {
     await expect(page.getByRole('button', { name: /Harbor Fund II\b/ })).toBeFocused()
   })
 
+  test('a screen reader\'s bare click arms it, and a second one removes', async ({ page, backend }) => {
+    const remove = await openFund(page)
+    // Browse-mode activation: a click event with no press before it.
+    await remove.dispatchEvent('click')
+    await expect(remove).toHaveText('Press again to confirm')
+    await expect(remove).toHaveAccessibleName('Hold to remove Harbor Fund I: press again to confirm')
+    expect(backend.called('DELETE', 'rest/v1/funds')).toHaveLength(0)
+    await remove.dispatchEvent('click')
+    await expect.poll(() => backend.called('DELETE', 'rest/v1/funds').length).toBe(1)
+  })
+
   test('a remove the server refuses says so, and the fund stays', async ({ page }) => {
     await page.route('**/rest/v1/funds**', route =>
       route.request().method() === 'DELETE' ? route.fulfill({ status: 500, json: { message: 'refused' } }) : route.fallback(),
@@ -126,6 +137,18 @@ test.describe('14 undo, for one-click removals', () => {
     expect(restore.body.dismissed_at).toBeNull()
   })
 
+  test('a dismiss the server refuses says so, and only that card comes back', async ({ page }) => {
+    await page.route('**/rest/v1/regulation_relevance**', route =>
+      route.request().method() === 'PATCH' ? route.fulfill({ status: 500, json: { message: 'refused' } }) : route.fallback(),
+    )
+    await openFirmList(page)
+    const card = page.locator('.group', { hasText: REGS.adviserCase.title })
+    await card.hover()
+    await card.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(page.getByRole('status').getByText('Could not dismiss it. It is back in the list.')).toBeVisible()
+    await expect(page.getByText(REGS.adviserCase.title)).toBeVisible()
+  })
+
   test('dismissing with the keyboard leaves the focus on a neighbouring card', async ({ page }) => {
     await openFirmList(page)
     const card = page.locator('.group', { hasText: REGS.adviserCase.title })
@@ -169,6 +192,22 @@ test.describe('4 notes save at once', () => {
     await expect(page.getByText('Check with outside counsel.')).toBeVisible()
     await expect(page.getByLabel('New note')).toHaveValue('')
     await expect.poll(() => backend.called('POST', 'rest/v1/regulation_notes').length).toBe(1)
+  })
+
+  test('a note that saved stays saved when reloading the list fails', async ({ page, backend }) => {
+    await openFirmList(page)
+    await page.getByText(REGS.adviserCase.title).click()
+    await page.getByRole('button', { name: 'Add Note' }).click()
+    // The save goes through; the reload of the notes after it does not.
+    await page.route('**/rest/v1/regulation_notes**', route =>
+      route.request().method() === 'GET' ? route.fulfill({ status: 500, json: { message: 'down' } }) : route.fallback(),
+    )
+    await page.getByLabel('New note').fill('Check with outside counsel.')
+    await page.getByRole('button', { name: 'Save Note' }).click()
+    await expect.poll(() => backend.called('POST', 'rest/v1/regulation_notes').length).toBe(1)
+    await expect(page.getByText('Check with outside counsel.')).toBeVisible()
+    await expect(page.getByLabel('New note')).toHaveValue('')
+    await expect(page.getByText('The note was not saved. Try again.')).toHaveCount(0)
   })
 })
 

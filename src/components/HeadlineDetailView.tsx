@@ -168,15 +168,23 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
     setNoteDraft('')
     try {
       await addNote(regulationId, firmId, body)
-      const updated = await fetchNotes(regulationId)
-      setNotes(updated)
-      writeCache(`notes:${regulationId}`, updated)
     } catch {
       setNotes(list => list.filter(n => n.id !== draft.id))
       setNoteDraft(body)
       setNoteError('The note was not saved. Try again.')
-    } finally {
       setNoteSaving(false)
+      return
+    }
+    setNoteSaving(false)
+    // Saved. Reloading the list is only to swap the draft for the stored
+    // row: if that fails, the draft stays listed rather than saying the
+    // note was lost (saving it again would store it twice).
+    try {
+      const updated = await fetchNotes(regulationId)
+      setNotes(updated)
+      writeCache(`notes:${regulationId}`, updated)
+    } catch {
+      // Kept as is; the next visit loads the stored note.
     }
   }
 

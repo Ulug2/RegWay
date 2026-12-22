@@ -9,6 +9,7 @@ import { DEFAULT_FILTER, type FeedFilter } from '../lib/feedFilter'
 import type { DaySelection } from '../lib/feedDays'
 import { markVisit } from '../lib/lastVisit'
 import { forgetRecent, recordRecent } from '../lib/recent'
+import { withPutBackEach } from '../lib/putBack'
 import { offerUndoDismiss } from './ux/undoDismiss'
 import EntityFeed from './EntityFeed'
 import AiAskBar from './AiAskBar'
@@ -126,9 +127,10 @@ export default function EntityPage({ entity, onNavigate }: { entity: EntityRef; 
     setCompanyRegs(drop)
     forgetRecent('development', regulationId)
     const dismissed = dismissRegulation(firmId, regulationId)
+    // Only this item comes back; other dismissals made meanwhile stay.
     dismissed.catch(() => {
-      setFundRegs(fundsBefore)
-      setCompanyRegs(companiesBefore)
+      setFundRegs(now => withPutBackEach(fundsBefore, now, regulationId))
+      setCompanyRegs(now => withPutBackEach(companiesBefore, now, regulationId))
     })
     // Undo rather than "Are you sure?" (pattern 14); the list reloads with it.
     offerUndoDismiss(firmId, regulationId, dismissed, () => load(firmId).then(setItems).catch(() => {}))
