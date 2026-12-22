@@ -62,13 +62,27 @@ test.describe('14 hold to confirm', () => {
     expect(backend.called('DELETE', 'rest/v1/funds')).toHaveLength(0)
   })
 
-  test('holding Space for a second removes the fund', async ({ page, backend }) => {
+  test('holding Space for a second removes the fund, and focus moves to the next', async ({ page, backend }) => {
     const remove = await openFund(page)
     await remove.focus()
     await page.keyboard.down('Space')
     await page.waitForTimeout(1200)
     await page.keyboard.up('Space')
     await expect.poll(() => backend.called('DELETE', 'rest/v1/funds').length).toBe(1)
+    await expect(page.getByRole('button', { name: /Harbor Fund II\b/ })).toBeFocused()
+  })
+
+  test('a remove the server refuses says so, and the fund stays', async ({ page }) => {
+    await page.route('**/rest/v1/funds**', route =>
+      route.request().method() === 'DELETE' ? route.fulfill({ status: 500, json: { message: 'refused' } }) : route.fallback(),
+    )
+    const remove = await openFund(page)
+    await remove.focus()
+    await page.keyboard.down('Space')
+    await page.waitForTimeout(1200)
+    await page.keyboard.up('Space')
+    await expect(page.getByRole('alert').getByText('Could not remove Harbor Fund I. Try again.')).toBeVisible()
+    await expect(remove).toBeVisible()
   })
 })
 

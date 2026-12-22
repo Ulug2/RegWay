@@ -20,6 +20,7 @@ import {
   type FeedFilter,
 } from '../lib/feedFilter'
 import { dayLabel, firstDay, fullDate, itemsOnDay, localDay, previousDayWithFindings, resolveDay, shiftDay, type DaySelection } from '../lib/feedDays'
+import { focusNeighbour } from './ux/focusNeighbour'
 
 // One entity's page of matched developments (firm, fund, or portfolio
 // company — spec §5 asks for the same layout on all three): the day being
@@ -33,7 +34,7 @@ function formatDate(iso: string | null) {
 
 function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedRegulation; status?: string; isNew: boolean; onOpen: () => void; onDismiss: () => void }) {
   return (
-    <article className="relative group">
+    <article className="relative group" data-feed-item>
       <button onClick={onOpen} className="glass-card-light glass-lift w-full text-left p-5 sm:p-6 block">
         <div className="flex items-center flex-wrap gap-1.5 mb-3 pr-9">
           <CategoryBadge category={item.category} />
@@ -84,12 +85,9 @@ function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedReg
       )}
       <button
         onClick={e => {
-          // The × leaves with its card: keep the keyboard's place by moving
-          // focus to the next card (or the one before, if this was the last).
-          const article = e.currentTarget.closest('article')
-          const neighbour = (article?.nextElementSibling ?? article?.previousElementSibling)?.querySelector('button')
+          // The × leaves with its card: keep the keyboard's place.
+          focusNeighbour(e.currentTarget, '[data-feed-item]')
           onDismiss()
-          if (neighbour) requestAnimationFrame(() => neighbour.focus())
         }}
         aria-label="Dismiss"
         title="Not relevant: dismiss (restore in Profile → Dismissed)"

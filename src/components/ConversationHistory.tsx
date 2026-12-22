@@ -4,6 +4,7 @@ import { deleteConversation, fetchConversations, type ConversationSummary } from
 import { MagnifyingGlass, Plus, Trash, X } from './icons'
 import { fuzzyFilter } from '../lib/fuzzy'
 import { showToast } from './ux/Toast'
+import { focusNeighbour } from './ux/focusNeighbour'
 
 // The chat's left sidebar: "New chat" and the signed-in user's saved RegWay
 // AI conversations, most recent first. Choosing one resumes it. Reloads
@@ -132,7 +133,7 @@ export default function ConversationHistory({
               <div className="space-y-0.5">
         {inGroup.map(c => (
 
-          <div key={c.id} className="group relative">
+          <div key={c.id} className="group relative" data-chat-row>
             <button
               onClick={() => onResume(c)}
               disabled={disabled}
@@ -147,7 +148,10 @@ export default function ConversationHistory({
               </div>
             </button>
             <button
-              onClick={() => remove(c.id)}
+              onClick={e => {
+                focusNeighbour(e.currentTarget, '[data-chat-row]')
+                remove(c.id)
+              }}
               aria-label="Delete conversation"
               title="Delete conversation"
               className="btn-icon absolute top-2 right-1.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"

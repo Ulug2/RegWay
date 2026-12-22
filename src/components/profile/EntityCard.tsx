@@ -8,6 +8,7 @@ import RemoveButton from './RemoveButton'
 import ProgressRing from '../ProgressRing'
 import { fromRow, isEmpty, isFact, isStale, metaOf, missingRequired, questionsFor, requiredCount, sameAnswer, type Answers, type ProfileMeta, type Question, type Scope } from '../../lib/questionnaire'
 import type { FactProvenance } from '../questionnaire/QuestionField'
+import { neighbourOf } from '../ux/focusNeighbour'
 
 interface EntityCardProps {
   scope: Scope
@@ -107,6 +108,7 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
   const [answers, setAnswers] = useState<Answers>(() => fromRow(scope, row))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [removeError, setRemoveError] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [savedAt, setSavedAt] = useState(false)
   // Overrides the (possibly stale, until the parent refetches) `row` prop
@@ -166,6 +168,26 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
     setSavedAt(false)
   }
 
+  // Removing can fail on the server; say so beside the button rather than
+  // let it pass silently. If the card goes, the keyboard's focus moves to
+  // the next card instead of the top of the page.
+  const remove = async () => {
+    if (!onRemove || !cardRef.current) return
+    const next = neighbourOf(cardRef.current, '[data-entity-card]')
+    setBusy(true)
+    setRemoveError(null)
+    try {
+      await onRemove()
+      requestAnimationFrame(() => {
+        if (!cardRef.current) next?.focus()
+      })
+    } catch {
+      setRemoveError(`Could not remove ${title}. Try again.`)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const save = async () => {
     // Partial progress is fine — unanswered questions stay flagged "Needed".
     // Only a name is mandatory to save. Say so, and take the person to it
@@ -190,7 +212,7 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
   }
 
   return (
-    <div ref={cardRef} className="glass-card" style={{ padding: 0 }}>
+    <div ref={cardRef} className="glass-card" style={{ padding: 0 }} data-entity-card>
       <button className="w-full flex items-center gap-4 text-left p-5 sm:p-6 rounded-[inherit]" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <ProgressRing percent={percent} size={44} label={left === 0 ? '✓' : undefined} />
         <div className="flex-1 min-w-0">
@@ -233,7 +255,8 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
                   Confirm all answers are current
                 </button>
               )}
-              {onRemove && <RemoveButton onConfirm={onRemove} disabled={busy} what={title} />}
+              {onRemove && <RemoveButton onConfirm={remove} disabled={busy} what={title} />}
+              {removeError && <span className="text-[13px] w-full sm:text-right" role="alert" style={{ color: 'var(--warning)' }}>{removeError}</span>}
             </div>
           )}
         </div>

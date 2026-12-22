@@ -142,7 +142,7 @@ says "Hold for a second". Space or Enter held does the same. Full-size
 target (19).
 - *Use:* only for what can't be undone, on a full-size button. *Not:* dismissing a development (restorable), which acts at once with Undo (below).
 - *Spec:* `HoldToConfirm` / `.ux-hold`; the fill stays under reduced motion (it is a progress indicator).
-- *Applied:* removing a fund or a portfolio company (`RemoveButton`), replacing the two-step "Confirm remove".
+- *Applied:* removing a fund or a portfolio company (`RemoveButton`), replacing the two-step "Confirm remove". A remove the server refuses says so beside the button (it used to fail silently).
 - *Check:* click: nothing removed. Hold Space for a second: removed.
 
 *Undo form (RegWay decision, v2).* A hold needs a full-size button, and
@@ -150,7 +150,7 @@ small row icons (a card's ×, a chat's trash) are the worst place for one
 (19). There the action happens at once and a message under the header
 offers **Undo** for 6s (`MOTION.undo`), paused while hovered or focused.
 - *Spec:* `showToast({ message, action, onExpire })`, one at a time; a new one makes the old one final. Server deletes that can't be reversed run in `onExpire`, so closing the page in time keeps the item.
-- *Applied:* dismissing a development (feeds and the development page, whose "Remove from your dashboard?" step is gone; Undo reopens it), deleting a chat. A card dismissed from the keyboard hands the focus to the next card, so the place in the list isn't lost.
+- *Applied:* dismissing a development (feeds and the development page, whose "Remove from your dashboard?" step is gone; Undo reopens it), deleting a chat. A card dismissed, a chat deleted or a fund removed hands the keyboard's focus to the next one (`ux/focusNeighbour.ts`), so the place in the list isn't lost.
 - *Check:* dismiss, press Undo: the item is back in place and the server restored it.
 
 **15. Magnetic button.** *Skipped:* flair; off for staff workflows (applicability rules).
