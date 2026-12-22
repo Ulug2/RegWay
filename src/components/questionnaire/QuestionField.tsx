@@ -3,6 +3,7 @@ import TagInput from '../TagInput'
 import { COUNTRIES, RECOMMENDED, US_STATES, emptyLocation, isEmpty, isStale, type FactMeta, type LocationValue, type Question } from '../../lib/questionnaire'
 import Chip from '../Chip'
 import { X } from '../icons'
+import { neighbourOf } from '../ux/focusNeighbour'
 
 const CHIP_LIMIT = 24
 
@@ -18,11 +19,19 @@ function FreeTags({ id, value, onChange, placeholder, sentences }: { id: string;
       {value.map(tag => (
         <span
           key={tag}
+          data-chip
           className="flex items-center gap-1 pl-3 pr-1.5 py-1 text-[13px] font-medium"
           style={{ background: 'rgb(var(--primary-rgb) / 0.10)', color: 'var(--primary)', borderRadius: 9999, border: '1px solid rgb(var(--primary-rgb) / 0.20)' }}
         >
           {tag}
-          <button type="button" className="hit-pad w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(t => t !== tag))}>
+          <button type="button" className="hit-pad w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors" aria-label={`Remove ${tag}`} onClick={e => {
+            // Focus moves to the next chip's ×, or to the field's input.
+            const box = e.currentTarget.closest('.field-box')
+            const next = neighbourOf(e.currentTarget, '[data-chip]', box ?? undefined)
+            const input = box?.querySelector('input')
+            onChange(value.filter(t => t !== tag))
+            requestAnimationFrame(() => (next?.isConnected ? next : input)?.focus())
+          }}>
             <X size={11} weight="bold" aria-hidden="true" />
           </button>
         </span>
