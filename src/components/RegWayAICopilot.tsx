@@ -987,7 +987,7 @@ export default function RegWayAICopilot({ onClose, context, hidden = false, onBu
                   </button>
                   <button
                     onClick={() => (isTyping ? stopGenerating() : sendMessage(input))}
-                    className="absolute right-2 bottom-[9px] w-8 h-8 flex items-center justify-center text-white transition-ui active:scale-95"
+                    className="hit-pad absolute right-2 bottom-[9px] w-8 h-8 flex items-center justify-center text-white transition-ui active:scale-95"
                     style={{ background: isTyping ? '#52525B' : 'var(--brand)', borderRadius: 9999 }}
                     title={isTyping ? 'Stop generating' : 'Send'}
                     aria-label={isTyping ? 'Stop generating' : 'Send'}
