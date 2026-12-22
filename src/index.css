@@ -1248,6 +1248,19 @@ select.glass-input-rect {
   color: var(--warning);
 }
 
+/* [19] A control too small to draw at 44px inside dense content (a
+   chip's ×): its hit area reaches 6px past its edges (32px for a 20px
+   button), as far as it can without overlapping the next chip. */
+.hit-pad {
+  position: relative;
+}
+.hit-pad::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+}
+
 /* [21] The save row of a long form stays reachable at the bottom of the
    window while its form is on screen. Only sticky while there is something
    to save. */

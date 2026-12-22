@@ -154,13 +154,30 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
     }
   }
 
+  // Optimistic (pattern 4): the note is listed at once and the field
+  // cleared; if saving fails it comes off the list and back into the field.
+  const [noteSaving, setNoteSaving] = useState(false)
+  const [noteError, setNoteError] = useState<string | null>(null)
   const saveNote = async () => {
-    if (!regulationId || !firmId || !noteDraft.trim()) return
-    await addNote(regulationId, firmId, noteDraft.trim())
+    const body = noteDraft.trim()
+    if (!regulationId || !firmId || !body || noteSaving) return
+    const draft: RegulationNote = { id: `draft-${Date.now()}`, regulation_id: regulationId, user_id: '', body, created_at: new Date().toISOString() }
+    setNoteSaving(true)
+    setNoteError(null)
+    setNotes(list => [...list, draft])
     setNoteDraft('')
-    const updated = await fetchNotes(regulationId)
-    setNotes(updated)
-    writeCache(`notes:${regulationId}`, updated)
+    try {
+      await addNote(regulationId, firmId, body)
+      const updated = await fetchNotes(regulationId)
+      setNotes(updated)
+      writeCache(`notes:${regulationId}`, updated)
+    } catch {
+      setNotes(list => list.filter(n => n.id !== draft.id))
+      setNoteDraft(body)
+      setNoteError('The note was not saved. Try again.')
+    } finally {
+      setNoteSaving(false)
+    }
   }
 
   const askAI = () =>
@@ -336,8 +353,9 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
                   value={noteDraft}
                   onChange={e => setNoteDraft(e.target.value)}
                 />
+                {noteError && <p className="field-error" role="alert">{noteError}</p>}
                 <div className="flex justify-end mt-3">
-                  <button className="btn-primary btn-sm" onClick={saveNote} disabled={!noteDraft.trim()}>
+                  <button className="btn-primary btn-sm" onClick={saveNote} disabled={!noteDraft.trim() || noteSaving}>
                     Save Note
                   </button>
                 </div>

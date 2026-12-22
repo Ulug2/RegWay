@@ -22,7 +22,7 @@ function FreeTags({ id, value, onChange, placeholder, sentences }: { id: string;
           style={{ background: 'rgb(var(--primary-rgb) / 0.10)', color: 'var(--primary)', borderRadius: 9999, border: '1px solid rgb(var(--primary-rgb) / 0.20)' }}
         >
           {tag}
-          <button type="button" className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(t => t !== tag))}>
+          <button type="button" className="hit-pad w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors" aria-label={`Remove ${tag}`} onClick={() => onChange(value.filter(t => t !== tag))}>
             <X size={11} weight="bold" aria-hidden="true" />
           </button>
         </span>

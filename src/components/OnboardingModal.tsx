@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { callFunction } from '../lib/functions'
 import { Wordmark } from './PageHeader'
@@ -67,9 +67,19 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
   const firmMissing = missingRequired('firm', firm, 'onboarding')
   const step1Ready = yourName.trim() !== '' && firmMissing.length === 0
 
+  // Continue with answers missing: flag them, say how many beside the
+  // button, and take the person to the first one (pattern 27). Not a
+  // disabled button: one that can't be pressed can't say why.
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const stillNeeded = (yourName.trim() ? 0 : 1) + firmMissing.length
   const next = () => {
     if (step === 1 && !step1Ready) {
       setAttempted(true)
+      const first = !yourName.trim()
+        ? document.getElementById('onboarding-name')
+        : dialogRef.current?.querySelector<HTMLElement>(`[data-question="${firmMissing[0].id}"] :is(input, select, textarea, button, [tabindex])`)
+      first?.focus()
+      first?.scrollIntoView({ block: 'center' })
       return
     }
     setStep(s => s + 1)
@@ -144,7 +154,7 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
       className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-6"
       style={{ background: 'rgb(var(--ink-rgb) / 0.5)' }}
     >
-      <div className="glass-modal w-full max-w-2xl max-h-[100dvh] max-sm:min-h-[100dvh] is-full-on-phone sm:max-h-[92dvh] overflow-y-auto scrollable" role="dialog" aria-modal="true" aria-label="Set up RegWay" style={{ overscrollBehavior: 'contain' }}>
+      <div ref={dialogRef} className="glass-modal w-full max-w-2xl max-h-[100dvh] max-sm:min-h-[100dvh] is-full-on-phone sm:max-h-[92dvh] overflow-y-auto scrollable" role="dialog" aria-modal="true" aria-label="Set up RegWay" style={{ overscrollBehavior: 'contain' }}>
         <div className="p-5 sm:p-8">
           <div className="flex items-center justify-between mb-7">
             <Wordmark size={32} />
@@ -242,8 +252,8 @@ export default function OnboardingModal({ onComplete }: OnboardingModalProps) {
             className="flex items-center justify-between gap-3 flex-wrap mt-8 pt-6 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-5 max-sm:px-5 max-sm:pt-4 max-sm:pb-4 max-sm:-mb-5"
             style={{ borderTop: '1px solid rgb(var(--line-rgb) / 0.35)', background: 'rgb(var(--surface-rgb))' }}
           >
-            <div className="text-[13px] num" style={{ color: 'var(--text-400)' }}>
-              {step === 1 ? 'Step 1 of 3' : step === 2 ? `${funds.length} fund${funds.length === 1 ? '' : 's'} added` : `${companies.length} compan${companies.length === 1 ? 'y' : 'ies'} added`}
+            <div className="text-[13px] num" style={{ color: attempted && step === 1 && stillNeeded > 0 ? 'var(--warning)' : 'var(--text-400)' }} role={attempted && step === 1 && stillNeeded > 0 ? 'alert' : undefined}>
+              {step === 1 && attempted && stillNeeded > 0 ? `${stillNeeded} ${stillNeeded === 1 ? 'answer' : 'answers'} still needed above` : step === 1 ? 'Step 1 of 3' : step === 2 ? `${funds.length} fund${funds.length === 1 ? '' : 's'} added` : `${companies.length} compan${companies.length === 1 ? 'y' : 'ies'} added`}
             </div>
             <div className="flex items-center gap-3">
               {step > 1 && <button className="btn-ghost" onClick={() => setStep(s => s - 1)}>← Back</button>}

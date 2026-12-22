@@ -119,3 +119,29 @@ test.describe('14 undo, for one-click removals', () => {
     await expect(page.getByRole('heading', { level: 1, name: REGS.adviserCase.title })).toBeVisible()
   })
 })
+
+test.describe('27 onboarding says what is missing', () => {
+  test('Continue with answers missing focuses the first one and says how many are left', async ({ page, backend }) => {
+    backend.tables.firm_members = []
+    await signIn(page)
+    await page.goto('/')
+    await expect(page.getByRole('heading', { name: 'Tell us about your firm' })).toBeVisible()
+    await page.getByRole('button', { name: 'Continue →' }).click()
+    await expect(page.getByLabel('Your name')).toBeFocused()
+    await expect(page.getByRole('alert')).toHaveText(/^\d+ answers? still needed above$/)
+    await expect(page.getByRole('heading', { name: 'Tell us about your firm' })).toBeVisible()
+  })
+})
+
+test.describe('4 notes save at once', () => {
+  test('a note is listed as soon as it is saved, and the field clears', async ({ page, backend }) => {
+    await openFirmList(page)
+    await page.getByText(REGS.adviserCase.title).click()
+    await page.getByRole('button', { name: 'Add Note' }).click()
+    await page.getByLabel('New note').fill('Check with outside counsel.')
+    await page.getByRole('button', { name: 'Save Note' }).click()
+    await expect(page.getByText('Check with outside counsel.')).toBeVisible()
+    await expect(page.getByLabel('New note')).toHaveValue('')
+    await expect.poll(() => backend.called('POST', 'rest/v1/regulation_notes').length).toBe(1)
+  })
+})

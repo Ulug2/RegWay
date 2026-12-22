@@ -62,7 +62,7 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
               type="button"
               onClick={e => { e.stopPropagation(); onRemove(tag) }}
               aria-label={`Remove ${tag}`}
-              className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors"
+              className="hit-pad w-5 h-5 flex items-center justify-center rounded-full hover:bg-[rgb(var(--primary-rgb)/0.15)] transition-colors"
             >
               <X size={11} weight="bold" aria-hidden="true" />
             </button>
