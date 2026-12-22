@@ -210,4 +210,4 @@ field on the way past; on submit, focus the first problem.
 
 **30. Recently viewed.** What was opened lately, one tap away.
 - *Spec:* `lib/recent.ts`: newest first, moved to the front when reopened, at most 8 kept and 4 shown, a "Clear history" link. Stored in the user-bound cache, which is wiped on sign-out. A dismissed development leaves the list.
-- *Applied:* developments, funds and companies, on the dashboard's opening view.
+- *Applied:* developments, funds and companies, on the dashboard's opening view. "Clear history" offers Undo (14); what was opened meanwhile stays in front.

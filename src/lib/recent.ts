@@ -48,4 +48,17 @@ export function clearRecent(): void {
   dropCache(RECENT_KEY)
 }
 
+// Undo for clearRecent: the cleared list comes back behind anything
+// opened since, without duplicates, at most RECENT_LIMIT kept.
+export function withRestored(now: RecentItem[], cleared: RecentItem[], limit = RECENT_LIMIT): RecentItem[] {
+  const isNew = (item: RecentItem) => !now.some(n => n.kind === item.kind && n.id === item.id)
+  return [...now, ...cleared.filter(isNew)].slice(0, limit)
+}
+
+export function restoreRecent(cleared: RecentItem[]): RecentItem[] {
+  const next = withRestored(readRecent(), cleared)
+  writeCache(RECENT_KEY, next)
+  return next
+}
+
 export const recentPath = (item: RecentItem) => (item.kind === 'development' ? detailPath(item.id) : entityPath({ type: item.kind, id: item.id }))

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { RECENT_LIMIT, recentPath, withRecent, withoutRecent, type RecentItem } from '../../src/lib/recent'
+import { RECENT_LIMIT, recentPath, withRecent, withRestored, withoutRecent, type RecentItem } from '../../src/lib/recent'
 
 const dev = (id: string): RecentItem => ({ kind: 'development', id, title: `Development ${id}` })
 
@@ -25,6 +25,16 @@ describe('withRecent', () => {
 describe('withoutRecent', () => {
   it('drops one item', () => {
     expect(withoutRecent([dev('a'), dev('b')], 'development', 'a').map(i => i.id)).toEqual(['b'])
+  })
+})
+
+describe('withRestored', () => {
+  it('puts the cleared list back behind anything opened since, without repeats', () => {
+    expect(withRestored([dev('n'), dev('b')], [dev('a'), dev('b'), dev('c')]).map(i => i.id)).toEqual(['n', 'b', 'a', 'c'])
+  })
+  it('keeps at most the limit', () => {
+    const cleared = Array.from({ length: RECENT_LIMIT }, (_, i) => dev(String(i)))
+    expect(withRestored([dev('new')], cleared)).toHaveLength(RECENT_LIMIT)
   })
 })
 

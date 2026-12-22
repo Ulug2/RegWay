@@ -43,6 +43,9 @@ test.describe('30 recently viewed', () => {
     await page.goto('/')
     await page.getByRole('button', { name: 'Clear history' }).click()
     await expect(page.getByRole('region', { name: 'Recently viewed' })).toHaveCount(0)
+    // One click, so it can be taken back.
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('region', { name: 'Recently viewed' })).toBeVisible()
   })
 })
 

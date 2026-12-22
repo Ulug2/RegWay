@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { clearRecent, readRecent, recentPath, type RecentItem } from '../lib/recent'
+import { clearRecent, readRecent, recentPath, restoreRecent, type RecentItem } from '../lib/recent'
+import { showToast } from './ux/Toast'
 import RouteLink from './RouteLink'
 
 // Pattern 30: what was opened lately, one tap away. On the dashboard's
@@ -19,8 +20,11 @@ export default function RecentlyViewed() {
         <button
           className="link text-[13px]"
           onClick={() => {
+            // One click, so it can be taken back (pattern 14, undo form).
+            const cleared = items
             clearRecent()
             setItems([])
+            showToast({ message: 'Viewing history cleared.', action: { label: 'Undo', run: () => setItems(restoreRecent(cleared)) } })
           }}
         >
           Clear history
