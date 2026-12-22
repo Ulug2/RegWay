@@ -1288,6 +1288,40 @@ select.glass-input-rect {
   animation: ux-menu-in var(--dur-fast) var(--ease-out);
 }
 
+/* A message with an Undo, under the page header (Toast.tsx). It floats,
+   so it may have the float shadow; the surface stays solid. */
+.toast-region {
+  position: fixed;
+  top: calc(76px + env(safe-area-inset-top));
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  pointer-events: none;
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+}
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  max-width: 440px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-tile);
+  background: rgb(var(--surface-rgb));
+  border: 1px solid rgb(var(--line-rgb) / 0.45);
+  box-shadow: var(--shadow-float);
+  color: var(--text-900);
+  font-size: 14px;
+  line-height: 20px;
+  animation: toast-in var(--dur-base) var(--ease-out);
+}
+
 /* ── Reduced motion ────────────────────────────────────────────────────
    Nothing slides, lifts or pulses; state changes are simply there. */
 @media (prefers-reduced-motion: reduce) {

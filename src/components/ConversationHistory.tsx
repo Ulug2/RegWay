@@ -3,6 +3,7 @@ import { useCachedState } from '../lib/useCachedState'
 import { deleteConversation, fetchConversations, type ConversationSummary } from '../lib/data'
 import { MagnifyingGlass, Plus, Trash, X } from './icons'
 import { fuzzyFilter } from '../lib/fuzzy'
+import { showToast } from './ux/Toast'
 
 // The chat's left sidebar: "New chat" and the signed-in user's saved RegWay
 // AI conversations, most recent first. Choosing one resumes it. Reloads
@@ -60,13 +61,28 @@ export default function ConversationHistory({
     }
   }, [refreshKey])
 
-  const remove = async (id: string) => {
-    try {
-      await deleteConversation(id)
-      setConversations(list => list?.filter(c => c.id !== id) ?? null)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not delete')
-    }
+  // Deleting can't be undone on the server, and the trash icon is small:
+  // the chat leaves the list at once, and is deleted for good only when
+  // its Undo has gone unused (pattern 14, undo form). Closing the page
+  // within those seconds keeps the chat, the safe way to fail.
+  const remove = (id: string) => {
+    const before = conversations
+    const putBack = () =>
+      setConversations(now => {
+        const item = before?.find(c => c.id === id)
+        if (!item || !now || now.some(c => c.id === id)) return now
+        return [...now, item].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+      })
+    setConversations(list => list?.filter(c => c.id !== id) ?? null)
+    showToast({
+      message: 'Chat deleted.',
+      action: { label: 'Undo', run: putBack },
+      onExpire: () =>
+        deleteConversation(id).catch(err => {
+          putBack()
+          setError(err instanceof Error ? err.message : 'Could not delete')
+        }),
+    })
   }
 
   return (

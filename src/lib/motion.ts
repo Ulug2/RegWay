@@ -16,6 +16,9 @@ export const MOTION = {
   drain: 220,
   // How long a success mark or "Copied" stays before settling (pattern 1, 3).
   confirm: 1600,
+  // How long an Undo stays offered after a removal (pattern 14, undo form).
+  // Paused while the pointer or focus is on it.
+  undo: 6000,
   // The longest a response may take before it needs a visible state of its
   // own (pattern 4, the Doherty threshold).
   doherty: 400,

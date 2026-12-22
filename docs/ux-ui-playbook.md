@@ -16,6 +16,7 @@ Invoke it in a session with: **"apply the UX playbook"**. The `ux-ui` skill
   RegWay applicability. Primitives in `src/components/ux/`, motion tokens
   in `src/index.css` and `src/lib/motion.ts`, showcase at `/ux-playbook`
   (development only).
+- **v2.1 (2026-12-22)**: Undo form of 14 for small row actions (`Toast`).
 
 ### Adding patterns later
 
@@ -32,7 +33,7 @@ and add a changelog line.
 | Motion tokens (CSS) | top of `src/index.css`: `--dur-instant` 100ms, `--dur-fast` 150ms, `--dur-base` 200ms, `--dur-slow` 280ms, `--dur-hold` 1000ms, `--dur-drain` 220ms, `--ease-out`, `--ease-spring` |
 | Motion tokens (code) | `src/lib/motion.ts` (`MOTION`, `prefersReducedMotion`) |
 | Primitive styles | `src/index.css`, section "UX primitives" (`.ux-check`, `.ux-progress`, `.ux-shake`, `.ux-swap`, `.ux-hold`, `.action-bar`, `.field-error`, `.ux-menu`) |
-| Primitives | `src/components/ux/`: `SuccessMark` (1), `ProgressButton` (2), `IconSwap` (3), `HoldToConfirm` (14), `useFieldCheck` (27) |
+| Primitives | `src/components/ux/`: `SuccessMark` (1), `ProgressButton` (2), `IconSwap` (3), `HoldToConfirm` (14), `Toast` + `showToast` and `undoDismiss` (14, undo form), `useFieldCheck` (27) |
 | Logic | `src/lib/fuzzy.ts` (25), `src/lib/validate.ts` (27), `src/lib/recent.ts` + `src/components/RecentlyViewed.tsx` (30) |
 | Showcase | `pnpm dev`, then `/ux-playbook` (`src/dev/UxPlaybook.tsx`; dropped from production builds) |
 | Tests | `tests/unit/fuzzy.test.ts`, `recent.test.ts`, `validate.test.ts`; `tests/e2e/uxPlaybook.spec.ts` |
@@ -138,10 +139,18 @@ going and lands round, `--dur-slow`.
 The fill starts on press; letting go early drains it (`--dur-drain`) and
 says "Hold for a second". Space or Enter held does the same. Full-size
 target (19).
-- *Use:* only for what can't be undone. *Not:* dismissing a development (restorable in Profile → Dismissed), which acts at once.
+- *Use:* only for what can't be undone, on a full-size button. *Not:* dismissing a development (restorable), which acts at once with Undo (below).
 - *Spec:* `HoldToConfirm` / `.ux-hold`; the fill stays under reduced motion (it is a progress indicator).
 - *Applied:* removing a fund or a portfolio company (`RemoveButton`), replacing the two-step "Confirm remove".
 - *Check:* click: nothing removed. Hold Space for a second: removed.
+
+*Undo form (RegWay decision, v2).* A hold needs a full-size button, and
+small row icons (a card's ×, a chat's trash) are the worst place for one
+(19). There the action happens at once and a message under the header
+offers **Undo** for 6s (`MOTION.undo`), paused while hovered or focused.
+- *Spec:* `showToast({ message, action, onExpire })`, one at a time; a new one makes the old one final. Server deletes that can't be reversed run in `onExpire`, so closing the page in time keeps the item.
+- *Applied:* dismissing a development (feeds and the development page, whose "Remove from your dashboard?" step is gone; Undo reopens it), deleting a chat.
+- *Check:* dismiss, press Undo: the item is back in place and the server restored it.
 
 **15. Magnetic button.** *Skipped:* flair; off for staff workflows (applicability rules).
 

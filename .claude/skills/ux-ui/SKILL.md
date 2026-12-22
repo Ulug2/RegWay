@@ -12,7 +12,8 @@ description: RegWay's UX playbook (v2). Use for any work that adds or changes a 
    first: a control used many times a day gets no decorative motion.
 3. Reuse before writing:
    - `src/components/ux/`: `SuccessMark` (1), `ProgressButton` (2),
-     `IconSwap` (3), `HoldToConfirm` (14), `useFieldCheck` (27)
+     `IconSwap` (3), `HoldToConfirm` (14), `showToast` with Undo for
+     one-click removals on small controls (14), `useFieldCheck` (27)
    - `src/lib/fuzzy.ts` (25), `src/lib/validate.ts` (27),
      `src/lib/recent.ts` (30)
    - CSS: `.action-bar` (21), `.ux-menu` (6), `.field-error` (27), and the

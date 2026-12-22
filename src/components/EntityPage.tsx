@@ -9,6 +9,7 @@ import { DEFAULT_FILTER, type FeedFilter } from '../lib/feedFilter'
 import type { DaySelection } from '../lib/feedDays'
 import { markVisit } from '../lib/lastVisit'
 import { forgetRecent, recordRecent } from '../lib/recent'
+import { offerUndoDismiss } from './ux/undoDismiss'
 import EntityFeed from './EntityFeed'
 import AiAskBar from './AiAskBar'
 import PageHeader from './PageHeader'
@@ -124,10 +125,13 @@ export default function EntityPage({ entity, onNavigate }: { entity: EntityRef; 
     setFundRegs(drop)
     setCompanyRegs(drop)
     forgetRecent('development', regulationId)
-    dismissRegulation(firmId, regulationId).catch(() => {
+    const dismissed = dismissRegulation(firmId, regulationId)
+    dismissed.catch(() => {
       setFundRegs(fundsBefore)
       setCompanyRegs(companiesBefore)
     })
+    // Undo rather than "Are you sure?" (pattern 14); the list reloads with it.
+    offerUndoDismiss(firmId, regulationId, dismissed, () => load(firmId).then(setItems).catch(() => {}))
   }
 
   // Remembered for the dashboard's "Recently viewed" (pattern 30).

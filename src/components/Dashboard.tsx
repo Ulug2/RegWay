@@ -21,6 +21,7 @@ import QuestionsCard from './QuestionsCard'
 import ResearchCard from './ResearchCard'
 import RecentlyViewed from './RecentlyViewed'
 import { forgetRecent } from '../lib/recent'
+import { offerUndoDismiss } from './ux/undoDismiss'
 import { useProfileCompletion } from '../lib/useProfileCompletion'
 
 type View = 'onboarding' | 'dashboard' | 'detail' | 'profile' | 'ai' | 'entity'
@@ -167,13 +168,24 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     const before = peRegs
     setPeRegs(list => list && list.filter(r => r.id !== regulationId))
     forgetRecent('development', regulationId)
-    dismissRegulation(firmId, regulationId)
-      .then(() => {
-        const drop = (prev: Record<string, MatchedRegulation[]> = {}) => Object.fromEntries(Object.entries(prev).map(([id, list]) => [id, list.filter(r => r.id !== regulationId)]))
-        patchCache('regs:fund', drop)
-        patchCache('regs:company', drop)
-      })
-      .catch(() => setPeRegs(before))
+    const dismissed = dismissRegulation(firmId, regulationId).then(() => {
+      const drop = (prev: Record<string, MatchedRegulation[]> = {}) => Object.fromEntries(Object.entries(prev).map(([id, list]) => [id, list.filter(r => r.id !== regulationId)]))
+      patchCache('regs:fund', drop)
+      patchCache('regs:company', drop)
+    })
+    dismissed.catch(() => setPeRegs(before))
+    // A one-click × on a card: Undo rather than "Are you sure?" (pattern 14).
+    // Undo puts it back where it was, among whatever is listed by then.
+    offerUndoDismiss(firmId, regulationId, dismissed, () =>
+      setPeRegs(now => {
+        const item = before?.find(r => r.id === regulationId)
+        if (!item || !now) return now ?? before
+        if (now.some(r => r.id === regulationId)) return now
+        // Back in its old place; anything that arrived meanwhile stays on top.
+        const order = new Map(before!.map((r, i) => [r.id, i]))
+        return [...now, item].sort((x, y) => (order.get(x.id) ?? -1) - (order.get(y.id) ?? -1))
+      }),
+    )
   }
 
   // Shared by the firm, fund and company lists (same layout on all three).

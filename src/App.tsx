@@ -11,6 +11,7 @@ import type { EntityRef } from './components/EntityPage'
 import type { Regulation, AiContext } from './lib/types'
 import LogoMark from './components/LogoMark'
 import { lazyScreen } from './lib/lazyScreen'
+import { ToastHost } from './components/ux/Toast'
 
 const ProfileScreen = lazyScreen(() => import('./components/ProfileScreen'))
 const OnboardingModal = lazyScreen(() => import('./components/OnboardingModal'))
@@ -418,6 +419,9 @@ export default function App() {
           <RegWayAICopilot context={aiContext} hidden={!showAI} onBusyChange={setAiBusy} onClose={() => { setShowAI(false); setAiContext(null) }} />
         )}
       </Suspense>
+
+      {/* Messages with an Undo, over every screen (ux/Toast.tsx). */}
+      <ToastHost />
     </div>
   )
 }

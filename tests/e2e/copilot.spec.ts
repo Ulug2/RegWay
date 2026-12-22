@@ -255,7 +255,25 @@ test.describe('saved conversations', () => {
 
     await expect(page.getByText('Form PF deadlines')).toHaveCount(0)
     await expect(page.getByText('Medicare rule for GetixHealth')).toBeVisible()
+    // Deleted for good once its Undo goes unused; closing the message ends it now.
+    expect(backend.called('DELETE', 'rest/v1/regway_ai_conversations')).toHaveLength(0)
+    await page.getByRole('button', { name: 'Close message' }).click()
+    await expect.poll(() => backend.called('DELETE', 'rest/v1/regway_ai_conversations').length).toBe(1)
     expect(backend.called('DELETE', 'rest/v1/regway_ai_conversations')[0].query.get('id')).toBe('eq.conv-old')
+  })
+
+  test('Undo after deleting a conversation brings it back and deletes nothing', async ({ page, backend }) => {
+    saved(backend)
+    await openCopilot(page)
+    await page.getByRole('button', { name: 'Show chats' }).click()
+    const row = page.locator('.group', { hasText: 'Form PF deadlines' })
+    await row.hover()
+    await row.getByRole('button', { name: 'Delete conversation' }).click()
+    await expect(page.getByText('Form PF deadlines')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByText('Form PF deadlines')).toBeVisible()
+    await page.waitForTimeout(500)
+    expect(backend.called('DELETE', 'rest/v1/regway_ai_conversations')).toHaveLength(0)
   })
 
   test('says so when there are none', async ({ page }) => {

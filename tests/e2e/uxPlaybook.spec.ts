@@ -92,3 +92,30 @@ test.describe('27 inline validation', () => {
     await expect(page.getByLabel('Email')).toBeFocused()
   })
 })
+
+test.describe('14 undo, for one-click removals', () => {
+  test('a dismissed development comes back with Undo, and is restored on the server', async ({ page, backend }) => {
+    await openFirmList(page)
+    const card = page.locator('.group', { hasText: REGS.adviserCase.title })
+    await card.hover()
+    await card.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(page.getByText(REGS.adviserCase.title)).toHaveCount(0)
+    await expect(page.getByRole('status').getByText(/^Dismissed\./)).toBeVisible()
+
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByText(REGS.adviserCase.title)).toBeVisible()
+    await expect.poll(() => backend.called('PATCH', 'rest/v1/regulation_relevance').length).toBe(2)
+    const [, restore] = backend.called('PATCH', 'rest/v1/regulation_relevance')
+    expect(restore.body.dismissed_at).toBeNull()
+  })
+
+  test('dismissing from the development page goes back, and Undo reopens it', async ({ page }) => {
+    await openFirmList(page)
+    await page.getByText(REGS.adviserCase.title).click()
+    await expect(page.getByRole('heading', { level: 1, name: REGS.adviserCase.title })).toBeVisible()
+    await page.getByRole('button', { name: 'Dismiss', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: REGS.adviserCase.title })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Undo' }).click()
+    await expect(page.getByRole('heading', { level: 1, name: REGS.adviserCase.title })).toBeVisible()
+  })
+})

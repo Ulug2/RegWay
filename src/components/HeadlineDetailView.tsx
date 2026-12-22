@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getFirmId, getCachedFirmId, getCachedFirm, dismissRegulation, isFlagged, setFlagged as persistFlag, fetchNotes, addNote, fetchPublishedVersions, fetchRelatedEntityMatches, rematchRegulation, type RelatedEntityMatch, type RematchResult } from '../lib/data'
-import { go, profilePath } from '../lib/router'
+import { detailPath, go, profilePath } from '../lib/router'
 import LearnedFacts from './LearnedFacts'
 import { readCache, writeCache } from '../lib/cache'
 import type { MatchedRegulation, PublishedVersion, Regulation, RegulationNote, AiContext } from '../lib/types'
@@ -13,6 +13,8 @@ import PrePublicationBadge from './PrePublicationBadge'
 import ImpactPanel from './ImpactPanel'
 import { forgetRecent, recordRecent } from '../lib/recent'
 import ProgressButton from './ux/ProgressButton'
+import { offerUndoDismiss } from './ux/undoDismiss'
+import { showToast } from './ux/Toast'
 
 interface HeadlineDetailViewProps {
   onBack: () => void
@@ -43,7 +45,6 @@ const HALF = 'max-sm:px-3 max-sm:gap-1.5 max-sm:text-[13px]'
 export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashboard', headline, onAskAI }: HeadlineDetailViewProps) {
   const [flagged, setFlaggedState] = useState(() => readCache<boolean>(`flag:${headline?.id}`) ?? false)
   const [noteOpen, setNoteOpen] = useState(false)
-  const [confirmDismiss, setConfirmDismiss] = useState(false)
   const [dismissing, setDismissing] = useState(false)
   const [noteDraft, setNoteDraft] = useState('')
   const [notes, setNotes] = useState<RegulationNote[]>(() => readCache<RegulationNote[]>(`notes:${headline?.id}`) ?? [])
@@ -118,17 +119,22 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
     })
   }
 
+  // One click, then Undo for a few seconds (pattern 14): dismissing can be
+  // reversed, so it isn't asked about first. Undo brings this page back.
   const dismiss = async () => {
     if (!regulationId || !firmId) return
     setDismissing(true)
+    const dismissed = dismissRegulation(firmId, regulationId)
     try {
-      await dismissRegulation(firmId, regulationId)
-      forgetRecent('development', regulationId)
-      onBack()
+      await dismissed
     } catch {
       setDismissing(false)
-      setConfirmDismiss(false)
+      showToast({ message: 'Could not dismiss it. Try again.' })
+      return
     }
+    forgetRecent('development', regulationId)
+    onBack()
+    offerUndoDismiss(firmId, regulationId, dismissed, () => go(detailPath(regulationId)))
   }
 
   // Rethrows, so the button shakes on a failure (ProgressButton).
@@ -244,18 +250,10 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
               {notes.length > 0 ? `Notes (${notes.length})` : 'Add Note'}
             </button>
 
-            {confirmDismiss ? (
-              <div className="flex items-center gap-2 flex-wrap col-span-2" role="group" aria-label="Confirm dismissal">
-                <span className="text-[13px]" style={{ color: 'var(--text-400)' }}>Remove from your dashboard? Restore any time in Profile → Dismissed.</span>
-                <button className="btn-primary btn-sm" onClick={dismiss} disabled={dismissing}>{dismissing ? 'Dismissing…' : 'Dismiss'}</button>
-                <button className="btn-ghost btn-sm" onClick={() => setConfirmDismiss(false)}>Cancel</button>
-              </div>
-            ) : (
-              <button onClick={() => setConfirmDismiss(true)} className={`btn-tool ${HALF}`} title="Not relevant: remove it from your dashboard">
-                <X size={15} weight="bold" aria-hidden="true" />
-                Dismiss
-              </button>
-            )}
+            <button onClick={dismiss} disabled={dismissing} className={`btn-tool ${HALF}`} title="Not relevant: remove it from your dashboard (Undo appears)">
+              <X size={15} weight="bold" aria-hidden="true" />
+              Dismiss
+            </button>
 
             {headline?.source_url && (
               <a href={headline.source_url} className="btn-primary col-span-2 sm:ml-auto" target="_blank" rel="noreferrer">
