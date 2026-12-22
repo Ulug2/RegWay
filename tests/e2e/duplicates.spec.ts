@@ -45,6 +45,9 @@ test.describe('one publication listed twice', () => {
   })
 
   test('opening a link does not open the card', async ({ page }) => {
+    // The publisher's page is answered here: the test must not depend on
+    // reaching the outside network (without it, the popup never opens).
+    await page.context().route('https://www.fca.org.uk/**', route => route.fulfill({ contentType: 'text/html', body: '<title>FCA</title>' }))
     await openFirmList(page)
     const popup = page.waitForEvent('popup')
     await card(page, BULLETIN.title).getByRole('link', { name: /FCA/ }).click()
