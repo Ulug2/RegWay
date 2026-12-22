@@ -113,6 +113,7 @@ updates with rollback, pressed states, skeletons beyond that.
 trigger, scale 0.96 and fade), Escape and outside click close it.
 - *Spec:* `.ux-menu`, `--dur-fast`. Cut the menu first (20).
 - *Applied:* the option picker (`TagInput`), which also lost its blurred background (DESIGN.md).
+- *Keyboard and pointer:* ArrowDown from the field or the search box enters the options, arrows move between them, Escape (and picking one) returns the focus to the field, a press outside closes it.
 - *Not done:* reversing into the trigger on close; it closes instantly (18).
 
 **7. Stage the focus.** A modal dims what is behind it; the dialog stays crisp.

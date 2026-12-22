@@ -157,3 +157,24 @@ test.describe('27 adding a fund says what is missing', () => {
     await expect(card.getByText('Needed').first()).toBeVisible()
   })
 })
+
+test.describe('6 the option menu', () => {
+  test('arrows move through it, Escape returns to the field, a press outside closes it', async ({ page }) => {
+    await page.goto('/ux-playbook')
+    const field = page.locator('[aria-haspopup=listbox]')
+    await field.click()
+    const search = page.getByLabel('Search options')
+    await expect(search).toBeFocused()
+    await search.fill('texsa')
+    await page.keyboard.press('ArrowDown')
+    await expect(page.getByRole('option', { name: 'Texas' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(field).toBeFocused()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+
+    await field.click()
+    await expect(page.getByRole('listbox')).toBeVisible()
+    await page.getByRole('heading', { name: 'UX playbook' }).click()
+    await expect(page.getByRole('listbox')).toHaveCount(0)
+  })
+})

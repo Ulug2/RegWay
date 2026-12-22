@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { X } from './icons'
 import { fuzzyFilter } from '../lib/fuzzy'
 
@@ -20,18 +20,48 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
   // Forgiving of typos and short names ("delawre", "UK"): lib/fuzzy.ts.
   const available = fuzzyFilter(remaining, query, o => [o])
 
-  const close = () => {
+  const rootRef = useRef<HTMLDivElement>(null)
+  const fieldRef = useRef<HTMLDivElement>(null)
+  // Closing from inside the menu returns the focus to the field (pattern 6).
+  const close = (refocus = false) => {
     setOpen(false)
     setQuery('')
+    if (refocus) fieldRef.current?.focus()
   }
   const pick = (opt: string) => {
     onAdd(opt)
-    close()
+    close(true)
+  }
+  // A press anywhere outside closes the menu.
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      if (!rootRef.current?.contains(e.target as Node)) close()
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [open])
+  // Up and down move between the options; Escape closes.
+  const onMenuKey = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault()
+      close(true)
+      return
+    }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
+    const options = [...(rootRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [])]
+    if (!options.length) return
+    e.preventDefault()
+    const at = options.indexOf(document.activeElement as HTMLElement)
+    const next = e.key === 'ArrowDown' ? (at < 0 ? 0 : Math.min(at + 1, options.length - 1)) : at <= 0 ? -1 : at - 1
+    if (next < 0) rootRef.current?.querySelector<HTMLElement>('input[name="option-search"]')?.focus()
+    else options[next].focus()
   }
 
   return (
-    <div className="relative">
+    <div ref={rootRef} className="relative">
       <div
+        ref={fieldRef}
         className="field-box flex flex-wrap gap-2 p-2 cursor-pointer"
         role="button"
         tabIndex={0}
@@ -40,7 +70,11 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
         onClick={() => setOpen(true)}
         onKeyDown={e => {
           if (e.target !== e.currentTarget) return
-          if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
+          if (e.key === 'ArrowDown' && open) {
+            // Already open: into the menu.
+            e.preventDefault()
+            rootRef.current?.querySelector<HTMLElement>('input[name="option-search"], [role="option"]')?.focus()
+          } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
             e.preventDefault()
             setOpen(true)
           } else if (e.key === 'Escape') close()
@@ -76,6 +110,7 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
         // Grows out of the field that opened it (pattern 6). A solid
         // surface: DESIGN.md has no blurred glass.
         <div
+          onKeyDown={onMenuKey}
           className="ux-menu absolute top-full left-0 right-0 mt-1 z-50 py-2"
           style={{
             background: 'rgb(var(--surface-rgb))',
@@ -100,8 +135,6 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
                   if (e.key === 'Enter' && available[0]) {
                     e.preventDefault()
                     pick(available[0])
-                  } else if (e.key === 'Escape') {
-                    close()
                   }
                 }}
               />
@@ -129,7 +162,7 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
             type="button"
             className="w-full text-left px-4 py-2 text-xs border-t hover:bg-sky-50 transition-colors"
             style={{ color: 'var(--text-400)', borderColor: 'rgb(var(--line-rgb) / 0.30)' }}
-            onClick={close}
+            onClick={() => close(true)}
           >
             Close
           </button>
