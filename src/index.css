@@ -186,7 +186,8 @@ button:disabled {
 }
 input:focus-visible,
 textarea:focus-visible,
-select:focus-visible {
+select:focus-visible,
+.field-trigger:focus-visible {
   outline: none;
 }
 
@@ -639,7 +640,9 @@ select:focus-visible {
     }
   }
 
-  /* A field that holds chips as well as its input (tags, pickers). */
+  /* A field that holds chips as well as its input (tags, pickers). Its
+     .field-trigger (the picker's button) draws no ring of its own: the
+     box's focus-within ring is the field's. */
   .field-box {
     min-height: 44px;
     background: rgb(var(--surface-rgb) / 0.7);

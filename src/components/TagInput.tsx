@@ -22,7 +22,7 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
   const available = fuzzyFilter(remaining, query, o => [o])
 
   const rootRef = useRef<HTMLDivElement>(null)
-  const fieldRef = useRef<HTMLDivElement>(null)
+  const fieldRef = useRef<HTMLButtonElement>(null)
   // Closing from inside the menu returns the focus to the field (pattern 6).
   const close = (refocus = false) => {
     setOpen(false)
@@ -61,24 +61,16 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
 
   return (
     <div ref={rootRef} className="relative">
+      {/* The box is only a surface: a press anywhere on it opens the menu.
+          The control is the button at its end, so the chips' × buttons are
+          not nested inside another button (screen readers drop those). The
+          box's focus-within ring shows where the focus is. */}
       <div
-        ref={fieldRef}
-        className="field-box flex flex-wrap gap-2 p-2 cursor-pointer"
-        role="button"
-        tabIndex={0}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen(true)}
-        onKeyDown={e => {
-          if (e.target !== e.currentTarget) return
-          if (e.key === 'ArrowDown' && open) {
-            // Already open: into the menu.
-            e.preventDefault()
-            rootRef.current?.querySelector<HTMLElement>('input[name="option-search"], [role="option"]')?.focus()
-          } else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') {
-            e.preventDefault()
-            setOpen(true)
-          } else if (e.key === 'Escape') close()
+        className="field-box flex flex-wrap items-center gap-2 p-2 cursor-pointer"
+        onClick={e => {
+          if ((e.target as Element).closest('button')) return
+          setOpen(true)
+          fieldRef.current?.focus()
         }}
       >
         {tags.map(tag => (
@@ -110,9 +102,25 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
             </button>
           </span>
         ))}
-        {tags.length === 0 && (
-          <span className="text-sm" style={{ color: 'var(--placeholder)', padding: '4px 6px' }}>{placeholder}</span>
-        )}
+        <button
+          ref={fieldRef}
+          type="button"
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          onKeyDown={e => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              // Already open: into the menu.
+              if (open) rootRef.current?.querySelector<HTMLElement>('input[name="option-search"], [role="option"]')?.focus()
+              else setOpen(true)
+            } else if (e.key === 'Escape') close()
+          }}
+          className="field-trigger flex-1 min-w-16 self-stretch text-left text-sm cursor-pointer"
+          style={{ color: 'var(--placeholder)', padding: '4px 6px' }}
+        >
+          {tags.length === 0 ? placeholder : 'Add…'}
+        </button>
       </div>
       {open && remaining.length > 0 && (
         // Grows out of the field that opened it (pattern 6). A solid
