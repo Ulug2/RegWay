@@ -57,6 +57,7 @@ export default function AuthPanel({ onAuthenticated, initialMode = 'sign-up', on
     const problem = mode === 'sign-up' ? passwordProblem(password) : null
     if (problem) {
       setError(problem)
+      document.getElementById(`${id}-password`)?.focus()
       return
     }
     setLoading(true)

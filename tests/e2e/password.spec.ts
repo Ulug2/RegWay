@@ -50,6 +50,7 @@ test.describe('password reset link', () => {
     await page.getByPlaceholder('Re-enter password').fill('short')
     await page.getByRole('button', { name: 'Update Password' }).click()
     await expect(page.getByText(/^Password needs: at least 8 characters/)).toBeVisible()
+    await expect(page.getByPlaceholder('Create a password')).toBeFocused()
     expect(backend.called('PUT', 'auth/v1/user')).toEqual([])
   })
 
@@ -59,6 +60,7 @@ test.describe('password reset link', () => {
     await page.getByPlaceholder('Re-enter password').fill(`${STRONG}x`)
     await page.getByRole('button', { name: 'Update Password' }).click()
     await expect(page.getByText('Passwords do not match')).toBeVisible()
+    await expect(page.getByPlaceholder('Re-enter password')).toBeFocused()
     expect(backend.called('PUT', 'auth/v1/user')).toEqual([])
   })
 
