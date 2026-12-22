@@ -17,8 +17,9 @@ import { X } from '../icons'
 export interface ToastSpec {
   message: string
   action?: { label: string; run: () => void }
-  // Runs once if the message goes without its action being used.
-  onExpire?: () => void
+  // Runs once if the message goes without its action being used. May
+  // return the request it starts, so sign-out can wait for it.
+  onExpire?: () => unknown
 }
 interface Shown extends ToastSpec {
   id: number
@@ -43,9 +44,24 @@ export function showToast(spec: ToastSpec): void {
   previous?.onExpire?.()
 }
 
-// For tests and sign-out: end whatever is showing, as if it had expired.
-export function flushToast(): void {
-  if (shown) settle(shown, true)
+// Before signing out: end whatever is showing, as if it had expired, so a
+// delete waiting on its Undo is done while the session still works. Waits
+// for it, but never more than two seconds: signing out must not hang.
+export function flushToast(): Promise<void> {
+  const toast = shown
+  if (!toast) return Promise.resolve()
+  shown = null
+  emit()
+  const done = Promise.resolve(toast.onExpire?.()).then(() => undefined, () => undefined)
+  return Promise.race([done, new Promise<void>(resolve => window.setTimeout(resolve, 2000))])
+}
+
+// After a session has ended on its own: the message goes, and what it
+// offered to undo is not done (keeping a chat is the safe way to fail).
+export function dropToast(): void {
+  if (!shown) return
+  shown = null
+  emit()
 }
 
 const subscribe = (listener: () => void) => {

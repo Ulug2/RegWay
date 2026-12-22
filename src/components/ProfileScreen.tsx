@@ -19,6 +19,7 @@ import EmailAlerts from './profile/EmailAlerts'
 import SuccessMark from './ux/SuccessMark'
 import { useFieldCheck } from './ux/useFieldCheck'
 import { emailProblem } from '../lib/validate'
+import { flushToast } from './ux/Toast'
 
 export type ProfileTab = 'account' | 'firm' | 'funds' | 'portfolio' | 'research' | 'questions' | 'dismissed' | 'hidden'
 
@@ -338,7 +339,14 @@ export default function ProfileScreen({ onBack, backLabel = 'Back to Dashboard',
 
           {/* Sign out */}
           <div className="flex pt-2">
-            <button className="btn-ghost" onClick={() => supabase.auth.signOut()}>
+            <button
+              className="btn-ghost"
+              onClick={async () => {
+                // A delete still waiting on its Undo goes now, while signed in.
+                await flushToast()
+                supabase.auth.signOut()
+              }}
+            >
               Sign Out
             </button>
           </div>

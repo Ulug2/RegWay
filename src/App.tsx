@@ -11,7 +11,7 @@ import type { EntityRef } from './components/EntityPage'
 import type { Regulation, AiContext } from './lib/types'
 import LogoMark from './components/LogoMark'
 import { lazyScreen } from './lib/lazyScreen'
-import { ToastHost } from './components/ux/Toast'
+import { ToastHost, dropToast, flushToast } from './components/ux/Toast'
 
 const ProfileScreen = lazyScreen(() => import('./components/ProfileScreen'))
 const OnboardingModal = lazyScreen(() => import('./components/OnboardingModal'))
@@ -256,6 +256,7 @@ export default function App() {
         auth.current = 'out'
         setShowAI(false)
         setAiBusy(false)
+        dropToast()
         clearCache()
         if (!wasSignedIn) return
         if (authNoticeRef.current) setAuthMode('sign-in')
@@ -275,6 +276,7 @@ export default function App() {
     authNoticeRef.current = notice
     setAuthNotice(notice)
     recovering.current = false
+    await flushToast()
     await supabase.auth.signOut()
   }
 
