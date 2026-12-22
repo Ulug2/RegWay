@@ -5,6 +5,8 @@ import PasswordRequirements from './PasswordRequirements'
 import { X } from './icons'
 import { passwordErrorMessage, passwordProblem } from '../lib/password'
 import { useCaptcha } from '../lib/useCaptcha'
+import { useFieldCheck } from './ux/useFieldCheck'
+import { emailProblem } from '../lib/validate'
 
 // Sign in, create an account, or ask for a reset link. Shown inside the
 // landing page (it slides out beside the hero), not as its own screen.
@@ -27,6 +29,8 @@ export default function AuthPanel({ onAuthenticated, initialMode = 'sign-up', on
   const [resetSent, setResetSent] = useState(false)
   const id = useId()
   const captcha = useCaptcha()
+  // Checked on leaving the field and on submit (pattern 27).
+  const emailCheck = useFieldCheck(emailProblem)
 
   // Escape closes the form, as the × does.
   useEffect(() => {
@@ -38,6 +42,16 @@ export default function AuthPanel({ onAuthenticated, initialMode = 'sign-up', on
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     setError(null)
+    // The first thing to fix gets the focus and says what's wrong.
+    if (!emailCheck.check(email)) {
+      document.getElementById(`${id}-email`)?.focus()
+      return
+    }
+    if (mode !== 'forgot' && !password) {
+      setError('Enter your password.')
+      document.getElementById(`${id}-password`)?.focus()
+      return
+    }
     // Only a new password is held to the rules: an existing account may
     // have one set before they applied.
     const problem = mode === 'sign-up' ? passwordProblem(password) : null
@@ -138,7 +152,8 @@ export default function AuthPanel({ onAuthenticated, initialMode = 'sign-up', on
               </div>
             )}
 
-            <form onSubmit={submit} className="space-y-4">
+            {/* noValidate: the form says what to fix in its own words, under the field. */}
+            <form onSubmit={submit} className="space-y-4" noValidate>
               <div>
                 <label htmlFor={`${id}-email`} className="block text-[13px] font-medium mb-1.5" style={{ color: 'var(--text-600)' }}>Email</label>
                 <input
@@ -152,9 +167,20 @@ export default function AuthPanel({ onAuthenticated, initialMode = 'sign-up', on
                   autoFocus
                   className="glass-input-rect"
                   value={email}
-                  onChange={e => setEmail(e.target.value)}
+                  onChange={e => {
+                    setEmail(e.target.value)
+                    emailCheck.change(e.target.value)
+                  }}
+                  onBlur={e => emailCheck.blur(e.target.value)}
+                  aria-invalid={!!emailCheck.error}
+                  aria-describedby={emailCheck.error ? `${id}-email-error` : undefined}
                   placeholder="you@firm.com"
                 />
+                {emailCheck.error && (
+                  <p id={`${id}-email-error`} className="field-error">
+                    {emailCheck.error}
+                  </p>
+                )}
               </div>
               {mode !== 'forgot' && (
                 <div>

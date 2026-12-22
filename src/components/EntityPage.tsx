@@ -8,6 +8,7 @@ import type { AiContext, Firm, Fund, FundHolding, MatchedRegulation, PortfolioCo
 import { DEFAULT_FILTER, type FeedFilter } from '../lib/feedFilter'
 import type { DaySelection } from '../lib/feedDays'
 import { markVisit } from '../lib/lastVisit'
+import { forgetRecent, recordRecent } from '../lib/recent'
 import EntityFeed from './EntityFeed'
 import AiAskBar from './AiAskBar'
 import PageHeader from './PageHeader'
@@ -114,16 +115,25 @@ export default function EntityPage({ entity, onNavigate }: { entity: EntityRef; 
       .catch(() => {})
   }, [firmId, items])
 
+  // Optimistic (pattern 4): gone at once, back if the server refuses.
   const dismiss = (regulationId: string) => {
     if (!firmId) return
-    dismissRegulation(firmId, regulationId)
-      .then(() => {
-        const drop = (prev: Record<string, MatchedRegulation[]>) => Object.fromEntries(Object.entries(prev).map(([id, list]) => [id, list.filter(r => r.id !== regulationId)]))
-        setFundRegs(drop)
-        setCompanyRegs(drop)
-      })
-      .catch(() => {})
+    const drop = (prev: Record<string, MatchedRegulation[]>) => Object.fromEntries(Object.entries(prev).map(([id, list]) => [id, list.filter(r => r.id !== regulationId)]))
+    const fundsBefore = fundRegs
+    const companiesBefore = companyRegs
+    setFundRegs(drop)
+    setCompanyRegs(drop)
+    forgetRecent('development', regulationId)
+    dismissRegulation(firmId, regulationId).catch(() => {
+      setFundRegs(fundsBefore)
+      setCompanyRegs(companiesBefore)
+    })
   }
+
+  // Remembered for the dashboard's "Recently viewed" (pattern 30).
+  useEffect(() => {
+    if (name) recordRecent({ kind: entity.type, id: entity.id, title: name })
+  }, [entity.type, entity.id, name])
 
   // How this entity connects to the rest of the portfolio (fund_holdings).
   const related = holdings === null

@@ -11,6 +11,8 @@ import { ArrowSquareOut, ArrowUpRight, Flag, NotePencil, Sparkle, WarningCircle,
 import CategoryBadge from './CategoryBadge'
 import PrePublicationBadge from './PrePublicationBadge'
 import ImpactPanel from './ImpactPanel'
+import { forgetRecent, recordRecent } from '../lib/recent'
+import ProgressButton from './ux/ProgressButton'
 
 interface HeadlineDetailViewProps {
   onBack: () => void
@@ -74,6 +76,11 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
       ? `${prePublication ? 'Publishes' : 'Published'} ${formatDate(headline.published_date)}`
       : ''
 
+  // Remembered for the dashboard's "Recently viewed" (pattern 30).
+  useEffect(() => {
+    if (regulationId && headline?.title) recordRecent({ kind: 'development', id: regulationId, title: headline.title })
+  }, [regulationId, headline?.title])
+
   useEffect(() => {
     if (!regulationId) return
     getFirmId().then(id => setFirmId(id))
@@ -116,6 +123,7 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
     setDismissing(true)
     try {
       await dismissRegulation(firmId, regulationId)
+      forgetRecent('development', regulationId)
       onBack()
     } catch {
       setDismissing(false)
@@ -123,6 +131,7 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
     }
   }
 
+  // Rethrows, so the button shakes on a failure (ProgressButton).
   const submitDispute = async () => {
     if (!regulationId) return
     setDisputing(true)
@@ -133,6 +142,7 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
       setRefreshToken(t => t + 1)
     } catch (err) {
       setDisputeError((err as Error).message || 'Something went wrong. Try again.')
+      throw err
     } finally {
       setDisputing(false)
     }
@@ -298,9 +308,9 @@ export default function HeadlineDetailView({ onBack, backLabel = 'Back to Dashbo
                   />
                   {disputeError && <p className="text-[13px]" role="alert" style={{ color: 'var(--warning)' }}>{disputeError}</p>}
                   <div className="flex justify-end">
-                    <button className="btn-primary btn-sm" onClick={submitDispute} disabled={disputing}>
-                      {disputing ? 'Re-checking…' : 'Re-check this match'}
-                    </button>
+                    {/* The AI takes a while: the button shows the work running
+                        (pattern 2); the answer then replaces this form. */}
+                    <ProgressButton className="btn-primary btn-sm" onRun={submitDispute} label="Re-check this match" busyLabel="Re-checking…" />
                   </div>
                 </>
               )}

@@ -6,6 +6,7 @@ import type { MatchedRegulation } from '../lib/types'
 import { publisherName } from '../lib/duplicates'
 import { CaretLeft, CaretRight, X } from './icons'
 import { isNewSince } from '../lib/lastVisit'
+import { suggest } from '../lib/fuzzy'
 import {
   CATEGORIES,
   DATE_WINDOWS,
@@ -14,6 +15,7 @@ import {
   categoryCounts,
   isFiltered,
   locationOptions,
+  searchableText,
   type DateWindow,
   type FeedFilter,
 } from '../lib/feedFilter'
@@ -95,6 +97,33 @@ function FeedItem({ item, status, isNew, onOpen, onDismiss }: { item: MatchedReg
 
 function Message({ children }: { children: React.ReactNode }) {
   return <div className="empty-state">{children}</div>
+}
+
+// Nothing left after filtering: never a dead end (pattern 25). A search
+// with a likely typo offers the spelling that would find something.
+function NoMatches({ items, filter, onFilterChange }: { items: MatchedRegulation[]; filter: FeedFilter; onFilterChange: (f: FeedFilter) => void }) {
+  const others = { ...filter, query: '' }
+  const better = filter.query.trim() ? suggest(filter.query, applyFeedFilter(items, others).map(searchableText)) : null
+  return (
+    <Message>
+      {better ? (
+        <>
+          Nothing matches “{filter.query.trim()}”. Did you mean{' '}
+          <button className="link" onClick={() => onFilterChange({ ...filter, query: better })}>
+            {better}
+          </button>
+          ?{' '}
+        </>
+      ) : (
+        <>Nothing here matches these filters. </>
+      )}
+      {isFiltered(filter) && (
+        <button className="link" onClick={() => onFilterChange(DEFAULT_FILTER)}>
+          Clear filters
+        </button>
+      )}
+    </Message>
+  )
 }
 
 // The list's shape while it loads, so the page doesn't jump when it arrives.
@@ -256,14 +285,7 @@ export default function EntityFeed({ items, loadingMessage, emptyMessage, status
         <>
           <FilterBar items={dayItems} filter={filter} onChange={onFilterChange} />
           {shown.length === 0 ? (
-            <Message>
-              Nothing here matches these filters.{' '}
-              {isFiltered(filter) && (
-                <button className="link" onClick={() => onFilterChange(DEFAULT_FILTER)}>
-                  Clear filters
-                </button>
-              )}
-            </Message>
+            <NoMatches items={dayItems} filter={filter} onFilterChange={onFilterChange} />
           ) : (
             <div className="space-y-4">
               {shown.map(item => (

@@ -9,6 +9,7 @@ import type { LearnedFact } from '../lib/research'
 import LearnedFacts from './LearnedFacts'
 import { renderMarkdownBlocks } from '../lib/markdown'
 import type { Firm, Fund, PortfolioCompany, AiContext } from '../lib/types'
+import IconSwap from './ux/IconSwap'
 import { ArrowDown, ArrowUpRight, Check, CheckCircle, Copy, PaperPlaneRight, Paperclip, SidebarSimple, Stop, TreeStructure, WarningCircle, X } from './icons'
 
 interface RegWayAICopilotProps {
@@ -278,17 +279,9 @@ function CopyButton({ text }: { text: string }) {
       style={{ color: 'var(--text-400)' }}
       title="Copy message"
     >
-      {copied ? (
-        <>
-          <Check size={12} weight="bold" aria-hidden="true" style={{ color: 'var(--primary)' }} />
-          <span style={{ color: 'var(--primary)' }}>Copied</span>
-        </>
-      ) : (
-        <>
-          <Copy size={13} aria-hidden="true" />
-          Copy
-        </>
-      )}
+      {/* The icon crossfades in place (pattern 3); the word says it too. */}
+      <IconSwap showOn={copied} on={<Check size={12} weight="bold" style={{ color: 'var(--primary)' }} />} off={<Copy size={13} />} className="w-[13px]" />
+      <span role="status" style={copied ? { color: 'var(--primary)' } : undefined}>{copied ? 'Copied' : 'Copy'}</span>
     </button>
   )
 }

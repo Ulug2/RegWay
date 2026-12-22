@@ -261,7 +261,8 @@ export default function QuestionField({ question: q, value, onChange, flagMissin
   }
 
   return (
-    <div>
+    // data-question: a form can find and focus a question it reports a problem with.
+    <div data-question={q.id}>
       <div className="flex items-center gap-2 mb-1.5 min-h-[20px]">
         {grouped ? (
           <span id={`${id}-label`} className="block text-[13px] font-medium" style={{ color: 'var(--text-600)' }}>{q.label}</span>

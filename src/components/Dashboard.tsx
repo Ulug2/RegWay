@@ -19,6 +19,8 @@ import { dayKey, type EntityRef } from './EntityPage'
 import ProfileReminder from './ProfileReminder'
 import QuestionsCard from './QuestionsCard'
 import ResearchCard from './ResearchCard'
+import RecentlyViewed from './RecentlyViewed'
+import { forgetRecent } from '../lib/recent'
 import { useProfileCompletion } from '../lib/useProfileCompletion'
 
 type View = 'onboarding' | 'dashboard' | 'detail' | 'profile' | 'ai' | 'entity'
@@ -157,18 +159,21 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     fetchAiOutage().then(setAiOutage).catch(() => {})
   }, [])
 
+  // Optimistic (pattern 4): the item leaves the list at once and comes back
+  // if the server refuses. The same item can be listed on a fund's or a
+  // company's page too.
   const dismiss = (regulationId: string) => {
     if (!firmId) return
+    const before = peRegs
+    setPeRegs(list => list && list.filter(r => r.id !== regulationId))
+    forgetRecent('development', regulationId)
     dismissRegulation(firmId, regulationId)
       .then(() => {
-        const without = (list: MatchedRegulation[] | null) => list && list.filter(r => r.id !== regulationId)
-        setPeRegs(without)
-        // The same item can be listed on a fund's or a company's page too.
         const drop = (prev: Record<string, MatchedRegulation[]> = {}) => Object.fromEntries(Object.entries(prev).map(([id, list]) => [id, list.filter(r => r.id !== regulationId)]))
         patchCache('regs:fund', drop)
         patchCache('regs:company', drop)
       })
-      .catch(() => {})
+      .catch(() => setPeRegs(before))
   }
 
   // Shared by the firm, fund and company lists (same layout on all three).
@@ -298,6 +303,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
               )
             })}
           </div>
+
+          {/* Back to what was open lately, in one tap (pattern 30). */}
+          {!activeToggle && <RecentlyViewed />}
         </div>
 
         {/* State-driven content */}

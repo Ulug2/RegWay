@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { X } from './icons'
+import { fuzzyFilter } from '../lib/fuzzy'
 
 const SEARCH_THRESHOLD = 12
 
@@ -16,8 +17,8 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
   // Long lists (every country, every U.S. state) are unusable as a bare
   // dropdown, so they get a type-to-filter box; short ones stay a plain list.
   const searchable = options.length > SEARCH_THRESHOLD
-  const needle = query.trim().toLowerCase()
-  const available = needle ? remaining.filter(o => o.toLowerCase().includes(needle)) : remaining
+  // Forgiving of typos and short names ("delawre", "UK"): lib/fuzzy.ts.
+  const available = fuzzyFilter(remaining, query, o => [o])
 
   const close = () => {
     setOpen(false)
@@ -72,11 +73,12 @@ export default function TagInput({ tags, onAdd, onRemove, placeholder, options }
         )}
       </div>
       {open && remaining.length > 0 && (
+        // Grows out of the field that opened it (pattern 6). A solid
+        // surface: DESIGN.md has no blurred glass.
         <div
-          className="absolute top-full left-0 right-0 mt-1 z-50 py-2"
+          className="ux-menu absolute top-full left-0 right-0 mt-1 z-50 py-2"
           style={{
-            background: 'rgb(var(--surface-rgb) / 0.95)',
-            backdropFilter: 'blur(16px)',
+            background: 'rgb(var(--surface-rgb))',
             border: '1px solid rgb(var(--line-rgb) / 0.50)',
             borderRadius: 12,
             boxShadow: 'var(--shadow-float)',

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import SuccessMark, { CheckMark } from '../ux/SuccessMark'
+import { MOTION } from '../../lib/motion'
 import QuestionForm from '../questionnaire/QuestionForm'
 import { CaretDown } from '../icons'
 import RemoveButton from './RemoveButton'
@@ -31,6 +33,8 @@ const LOGO_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif']
 
 function LogoUpload({ title, logoUrl, onUpload }: { title: string; logoUrl: string | null | undefined; onUpload: (file: File) => Promise<void> }) {
   const [busy, setBusy] = useState(false)
+  // Just uploaded: a check and the next thing to do, "Change logo" (pattern 2).
+  const [done, setDone] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -49,6 +53,8 @@ function LogoUpload({ title, logoUrl, onUpload }: { title: string; logoUrl: stri
     setError(null)
     try {
       await onUpload(file)
+      setDone(true)
+      window.setTimeout(() => setDone(false), MOTION.confirm)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed')
     } finally {
@@ -67,7 +73,14 @@ function LogoUpload({ title, logoUrl, onUpload }: { title: string; logoUrl: stri
       </div>
       <div>
         {/* The input stays in the tab order (visually hidden), so the keyboard reaches it. */}
-        <label className="btn-tool cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)]" style={{ fontSize: 13, color: 'var(--primary)' }}>
+        {/* While uploading, the button is its own progress bar (pattern 2). */}
+        <label
+          className="btn-tool ux-progress cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--primary)]"
+          data-state={busy ? 'busy' : 'idle'}
+          aria-busy={busy}
+          style={{ fontSize: 13, color: 'var(--primary)' }}
+        >
+          {done && !busy && <CheckMark />}
           {busy ? 'Uploading…' : logoUrl ? 'Change logo' : 'Upload logo'}
           <input type="file" accept={LOGO_TYPES.join(',')} onChange={pick} disabled={busy} className="sr-only" />
         </label>
@@ -89,6 +102,7 @@ function formatLastUpdated(iso: unknown): string | null {
 // form, with the still-needed required ones softly flagged.
 export default function EntityCard({ scope, title, subtitle, row, defaultOpen, onSave, onRemove, logoUrl, onUploadLogo, extra }: EntityCardProps) {
   const [open, setOpen] = useState(!!defaultOpen)
+  const cardRef = useRef<HTMLDivElement>(null)
   const [answers, setAnswers] = useState<Answers>(() => fromRow(scope, row))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -153,9 +167,11 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
 
   const save = async () => {
     // Partial progress is fine — unanswered questions stay flagged "Needed".
-    // Only a name is mandatory to save.
+    // Only a name is mandatory to save. Say so, and take the person to it
+    // (pattern 27): not a message at the bottom of a long form.
     if (isEmpty(answers.name)) {
       setError('A name is required')
+      cardRef.current?.querySelector<HTMLElement>('[data-question="name"] input, [data-question="name"] textarea')?.focus()
       return
     }
     setBusy(true)
@@ -173,7 +189,7 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
   }
 
   return (
-    <div className="glass-card" style={{ padding: 0 }}>
+    <div ref={cardRef} className="glass-card" style={{ padding: 0 }}>
       <button className="w-full flex items-center gap-4 text-left p-5 sm:p-6 rounded-[inherit]" aria-expanded={open} onClick={() => setOpen(o => !o)}>
         <ProgressRing percent={percent} size={44} label={left === 0 ? '✓' : undefined} />
         <div className="flex-1 min-w-0">
@@ -196,21 +212,27 @@ export default function EntityCard({ scope, title, subtitle, row, defaultOpen, o
           {onUploadLogo && <LogoUpload title={title} logoUrl={logoUrl} onUpload={onUploadLogo} />}
           {extra && <div className="mb-7">{extra}</div>}
           <QuestionForm questions={questionsFor(scope)} answers={answers} onChange={change} flagMissing sections provenance={provenance} />
-          <div className="flex items-center gap-x-3 gap-y-3 flex-wrap mt-7 pt-5" style={{ borderTop: '1px solid rgb(var(--line-rgb) / 0.35)' }}>
+          {/* With unsaved changes, the save row stays at the bottom of the
+              window while this form is on screen (pattern 21): no scrolling
+              back down a long questionnaire to find it. Only Save rides
+              along, so on a phone the bar stays one button high. */}
+          <div className={`flex items-center gap-x-3 gap-y-3 flex-wrap mt-7 pt-5 ${dirty || busy ? 'action-bar -mx-5 sm:-mx-7 px-5 sm:px-7' : ''}`} style={{ borderTop: '1px solid rgb(var(--line-rgb) / 0.35)' }}>
             <button className="btn-primary" onClick={save} disabled={busy || !dirty}>{busy ? 'Saving…' : 'Save changes'}</button>
-            {answered.length > 0 && (
-              <button className="btn-ghost" onClick={confirmAll} disabled={busy} title="Marks every answer above as confirmed today; applied when you save.">
-                Confirm all answers are current
-              </button>
-            )}
-            {onRemove && <RemoveButton onConfirm={onRemove} disabled={busy} />}
             {error && <span className="text-[13px]" role="alert" style={{ color: 'var(--warning)' }}>{error}</span>}
-            {savedAt && !error && (
-              <span className="text-[13px] font-medium" aria-live="polite" style={{ color: 'var(--primary)' }}>
-                Saved. Matches and analyses update a few minutes after your last change.
-              </span>
-            )}
+            {savedAt && !error && <SuccessMark>Saved. Matches and analyses update a few minutes after your last change.</SuccessMark>}
           </div>
+          {(answered.length > 0 || onRemove) && (
+            // The secondary actions, with the destructive one last and set
+            // apart from Save (patterns 19 and 20).
+            <div className="flex items-center gap-x-3 gap-y-3 flex-wrap mt-3">
+              {answered.length > 0 && (
+                <button className="btn-ghost" onClick={confirmAll} disabled={busy} title="Marks every answer above as confirmed today; applied when you save.">
+                  Confirm all answers are current
+                </button>
+              )}
+              {onRemove && <RemoveButton onConfirm={onRemove} disabled={busy} what={title} />}
+            </div>
+          )}
         </div>
       )}
     </div>

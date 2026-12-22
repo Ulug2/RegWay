@@ -59,6 +59,8 @@ test.describe('one publication listed twice', () => {
     await card(page, BULLETIN.title).getByRole('button', { name: 'Dismiss' }).click()
     await expect(page.getByText('Primary Market Bulletin No. 66')).toHaveCount(0)
 
+    // The card leaves at once (optimistic); the request follows.
+    await expect.poll(() => backend.called('PATCH', 'rest/v1/regulation_relevance').length).toBe(1)
     const [patch] = backend.called('PATCH', 'rest/v1/regulation_relevance')
     expect(patch.query.get('firm_id')).toBe(`eq.${FIRM_ID}`)
     expect(patch.query.get('regulation_id')!.slice(4, -1).split(',').sort()).toEqual([BULLETIN_AGAIN.id, BULLETIN.id].sort())
@@ -137,6 +139,8 @@ test.describe('an announcement and the official document for it', () => {
     await card(page, DOCUMENT.title).getByRole('button', { name: 'Dismiss' }).click()
 
     await expect(page.getByText(DOCUMENT.title)).toHaveCount(0)
+    // The card leaves at once (optimistic); the request follows.
+    await expect.poll(() => backend.called('PATCH', 'rest/v1/regulation_relevance').length).toBe(1)
     const [patch] = backend.called('PATCH', 'rest/v1/regulation_relevance')
     expect(patch.query.get('regulation_id')).toBe(`in.(${DOCUMENT.id})`)
 

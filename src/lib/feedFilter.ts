@@ -5,6 +5,7 @@
 // the list already loaded for the entity — tens of items, so client-side.
 
 import type { MatchedRegulation, Regulation } from './types'
+import { matches, prepare } from './fuzzy'
 
 export type Category = Regulation['category']
 export type CategoryFilter = Category | 'all'
@@ -68,17 +69,13 @@ const withinWindow = (published: string | null, window: DateWindow, today: Date)
   return new Date(published + 'T00:00:00') >= cutoff
 }
 
-// Every whitespace-separated term must appear somewhere in what the card
-// shows: title, description, issuer, jurisdiction, why it was matched.
-const matchesQuery = (item: MatchedRegulation, query: string): boolean => {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean)
-  if (!terms.length) return true
-  const haystack = [item.title, item.summary, item.agency, item.jurisdiction, item.match_reason, ...(item.countries ?? [])]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase()
-  return terms.every(t => haystack.includes(t))
-}
+// Every word of the query must be found in what the card shows: title,
+// description, issuer, jurisdiction, why it was matched. Forgiving of typos,
+// accents and short names ("SEC"), see lib/fuzzy.ts.
+export const searchableText = (item: MatchedRegulation) =>
+  prepare(item.title, item.summary, item.agency, item.jurisdiction, item.match_reason, ...(item.countries ?? []))
+
+const matchesQuery = (item: MatchedRegulation, query: string): boolean => !query.trim() || matches(query, searchableText(item))
 
 // Everything except the category, so the category chips can show how many
 // items each would leave under the other filters.

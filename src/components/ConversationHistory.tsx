@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useCachedState } from '../lib/useCachedState'
 import { deleteConversation, fetchConversations, type ConversationSummary } from '../lib/data'
 import { MagnifyingGlass, Plus, Trash, X } from './icons'
+import { fuzzyFilter } from '../lib/fuzzy'
 
 // The chat's left sidebar: "New chat" and the signed-in user's saved RegWay
 // AI conversations, most recent first. Choosing one resumes it. Reloads
@@ -46,8 +47,8 @@ export default function ConversationHistory({
   const [conversations, setConversations] = useCachedState<ConversationSummary[] | null>('conversations', null)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const needle = search.trim().toLowerCase()
-  const shown = conversations?.filter(c => !needle || c.title.toLowerCase().includes(needle) || c.context?.name.toLowerCase().includes(needle))
+  // Forgiving of typos and short names (lib/fuzzy.ts).
+  const shown = conversations && fuzzyFilter(conversations, search, c => [c.title, c.context?.name])
 
   useEffect(() => {
     let current = true
