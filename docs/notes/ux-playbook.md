@@ -53,13 +53,30 @@ Each of the 30 patterns, applied or skipped with the reason, is in
   says so.
 - `.hit-pad` sat outside Tailwind's layers, so its `position: relative`
   would have beaten an `absolute` utility. It is in the components layer.
+- Removing a fund or company that the server refused failed silently (an
+  unhandled rejection). It now says so beside the button.
+- The option picker was a `role=button` box with the chips' × buttons
+  inside it, which screen readers drop. A real button opens it now.
+- Deleting a chat and signing out within its Undo seconds ran the delete
+  after the session had ended. Sign-out now sends it first.
+- Removing a card, chat, chip or fund dropped the keyboard's focus to the
+  top of the page; it now moves to the neighbouring one
+  (`ux/focusNeighbour.ts`).
 
 ## How it was checked
 
-- `pnpm typecheck`, `pnpm test` (851 unit tests) and a production build
-  after each commit; the full browser suite at two points (202 passed; the
-  one failure, `duplicates.spec.ts` "opening a link does not open the
-  card", fails on `main` too).
+- `pnpm typecheck`, `pnpm test` (853 unit tests) and a production build
+  after each commit; the full browser suite several times. Last run: 207
+  passed, none failed (`pnpm test:all` green).
+- `duplicates.spec.ts` "opening a link does not open the card" failed on
+  `main` too: it waited for a popup to an outside site, which Chromium
+  never opens without network access. The test now answers that page
+  itself. The browser mock now gives new rows an id, which ended a React
+  key warning in every run.
+- `redesign.spec.ts` "every suggestion is fully on screen" failed twice
+  in runs of several files at once and passed in every run since (about
+  25, including 12 repeats in parallel). A timing flake under load, not
+  traced further.
 - New tests: `tests/unit/fuzzy.test.ts`, `recent.test.ts`,
   `validate.test.ts`; `tests/e2e/uxPlaybook.spec.ts` (13 tests, one or more
   per pattern applied). Existing tests that read a dismiss before it was
